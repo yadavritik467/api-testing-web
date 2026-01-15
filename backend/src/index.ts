@@ -11,7 +11,6 @@ import { sendResponse } from './utils/sendResponse.js'
 
 const app = express()
 
-const port = 4500
 app.use(
   cors({
     origin: ['http://localhost:5174', 'http://127.0.0.1:5174'],
