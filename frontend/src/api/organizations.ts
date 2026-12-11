@@ -44,18 +44,26 @@ const request = async <T,>(
 export const createOrganization = (token: string, name: string) =>
   request<Organization>(token, 'post', '/api/v1/organizations', { name })
 
-export const listOrganizations = (token: string) =>
-  request<Organization[]>(token, 'get', '/api/v1/organizations')
+export const listOrganizations = async (token: string) => {
+  const data = await request<{ organizations: Organization[] }>(
+    token,
+    'get',
+    '/api/v1/organizations'
+  )
+  return data.organizations
+}
 
-export const listOrganizationMembers = (
+export const listOrganizationMembers = async (
   token: string,
   organizationId: string
-) =>
-  request<OrganizationMember[]>(
+) => {
+  const data = await request<{ members: OrganizationMember[] }>(
     token,
     'get',
     `/api/v1/organizations/${organizationId}/members`
   )
+  return data.members
+}
 
 export const addOrganizationMember = (
   token: string,
