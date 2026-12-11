@@ -1,6 +1,14 @@
-import { ChevronDown, ChevronRight, Folder, Plus, Trash } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  LogOut,
+  Plus,
+  Trash,
+} from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/Auth'
 import { useCollection } from '../context/Collection'
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -38,6 +46,7 @@ export const methodColors1: Record<RequestMethod, string> = {
 
 const Sidebar = () => {
   const { collection, setCollection, setRequestArr } = useCollection()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -308,7 +317,7 @@ const Sidebar = () => {
     })
   }
   return (
-    <div className="w-full bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col h-[100vh] overflow-hidden">
+    <div className="w-full bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col lg:h-[100vh] lg:overflow-hidden">
       {/* Header Section */}
       <div className="p-6 bg-white border-b border-slate-200 shadow-sm">
         <h2 className="text-2xl font-bold text-slate-800 mb-4">Collections</h2>
@@ -538,6 +547,20 @@ const Sidebar = () => {
             ) : null}
           </div>
         ))}
+      </div>
+
+      <div className="border-t border-slate-200 bg-white p-4">
+        <p className="truncate text-sm font-semibold text-slate-700">
+          {user?.name}
+        </p>
+        <p className="truncate text-xs text-slate-500">{user?.email}</p>
+        <button
+          onClick={logout}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+        >
+          <LogOut className="h-4 w-4" />
+          Log out
+        </button>
       </div>
     </div>
   )
