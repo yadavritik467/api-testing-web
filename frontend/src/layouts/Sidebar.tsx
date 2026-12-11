@@ -1,4 +1,5 @@
 import {
+  Building2,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -6,8 +7,9 @@ import {
   Plus,
   Trash,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { listOrganizations, type Organization } from '../api/organizations'
 import { useAuth } from '../context/Auth'
 import { useCollection } from '../context/Collection'
 
@@ -33,6 +35,7 @@ export interface Collection {
   isCollectionOpen: boolean
   isEditing: boolean
   collectionName: string
+  organizationId?: string | null
   hasFolder: Folder[]
 }
 
@@ -46,8 +49,12 @@ export const methodColors1: Record<RequestMethod, string> = {
 
 const Sidebar = () => {
   const { collection, setCollection, setRequestArr } = useCollection()
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const navigate = useNavigate()
+  const [organizations, setOrganizations] = useState<Organization[]>([])
+  const [selectedOrg, setSelectedOrg] = useState<string | null>(() =>
+    sessionStorage.getItem('organizationId')
+  )
 
   useEffect(() => {
     const stored: Collection[] = JSON.parse(
@@ -89,6 +96,30 @@ const Sidebar = () => {
   }, [])
 
   useEffect(() => {
+    if (!token) return
+
+    const load = () => {
+      listOrganizations(token)
+        .then((rows) => {
+          setOrganizations(rows)
+          setSelectedId((current) => {
+            if (!current) return null
+            if (rows.some((organization) => organization.id === current)) {
+              return current
+            }
+            sessionStorage.removeItem('organizationId')
+            return null
+          })
+        })
+        .catch(() => undefined)
+    }
+
+    load()
+    window.addEventListener('organizations:updated', load)
+    return () => window.removeEventListener('organizations:updated', load)
+  }, [token])
+
+  useEffect(() => {
     if (collection?.length) {
       localStorage.setItem('collection', JSON.stringify(collection))
     }
@@ -102,6 +133,7 @@ const Sidebar = () => {
         isCollectionOpen: true,
         isEditing: false,
         collectionName: 'New Collection',
+        organizationId: selectedOrg,
         hasFolder: [
           {
             folderId: 0,
@@ -316,29 +348,67 @@ const Sidebar = () => {
       return isExist ? prev : [...prev, { colId, folderId, ...request }]
     })
   }
+  const visibleCollections = collection.filter(
+    (item) => (item.organizationId ?? null) === selectedOrg
+  )
+
   return (
     <div className="w-full bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col lg:h-[100vh] lg:overflow-hidden">
       {/* Header Section */}
-      <div className="p-6 bg-white border-b border-slate-200 shadow-sm">
-        <h2 className="text-2xl font-bold text-slate-800 mb-4">Collections</h2>
+      <div className="border-b border-slate-200 bg-white p-4 shadow-sm">
+        <h2 className="mb-3 text-base font-semibold text-slate-800">
+          Collections
+        </h2>
         <button
           onClick={createCollection}
-          className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 w-full text-white rounded-lg p-3 font-medium shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 p-2 text-sm font-medium text-white transition hover:bg-blue-700"
         >
-          <Plus className="w-5 h-5" />
-          Create New Collection
+          <Plus className="h-4 w-4" />
+          New collection
         </button>
+        <button
+          onClick={() => navigate('/organizations/new')}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+        >
+          <Building2 className="h-4 w-4" />
+          Create organization
+        </button>
+
+        {organizations.length > 0 ? (
+          <div className="mt-3">
+            <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              Workspace
+            </label>
+            <select
+              value={selectedOrg ?? ''}
+              onChange={(event) => {
+                const value = event.target.value
+                setSelectedOrg(value || null)
+                if (value) sessionStorage.setItem('organizationId', value)
+                else sessionStorage.removeItem('organizationId')
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">My Workspace</option>
+              {organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
       </div>
 
       {/* Collections List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {collection?.map((c, colId) => (
+      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        {visibleCollections.map((c, colId) => (
           <div
             key={colId}
-            className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-200"
+            className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-shadow duration-200"
           >
             {/* Collection Header */}
-            <div className="cursor-pointer select-none flex items-center p-3 hover:bg-slate-50 transition-colors duration-150">
+            <div className="cursor-pointer select-none flex items-center p-2.5 hover:bg-slate-50 transition-colors duration-150">
               <button
                 onClick={() => toggleCollection(c?.id)}
                 className="mr-2 p-1 hover:bg-slate-200 rounded transition-colors"
@@ -353,7 +423,7 @@ const Sidebar = () => {
               {c?.isEditing ? (
                 <input
                   autoFocus
-                  className="border border-blue-300 rounded-lg px-3 py-1.5 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="border border-blue-300 rounded-lg px-2.5 py-1 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   defaultValue={c.collectionName}
                   onBlur={(e) => saveCollectionName(c?.id, e.target.value)}
                   onKeyDown={(e) => {
@@ -368,7 +438,7 @@ const Sidebar = () => {
                   onClick={() => navigate(`/collection/${c?.id}`)}
                   className="w-full flex justify-between items-center group"
                 >
-                  <p className="font-semibold text-slate-700 flex-1">
+                  <p className="flex-1 truncate text-sm font-medium text-slate-700">
                     {c?.collectionName}
                   </p>
                   <button
@@ -404,7 +474,7 @@ const Sidebar = () => {
                     className="border-b last:border-b-0 border-slate-100"
                   >
                     {/* Folder Header */}
-                    <div className="cursor-pointer flex items-center py-2.5 px-3 pl-8 hover:bg-slate-50 transition-colors duration-150 group">
+                    <div className="cursor-pointer flex items-center py-2 px-2.5 pl-7 hover:bg-slate-50 transition-colors duration-150 group">
                       <button
                         onClick={() => toggleFolder(c?.id, fol?.folderId)}
                         className="mr-2 p-1 hover:bg-slate-200 rounded transition-colors"
@@ -421,7 +491,7 @@ const Sidebar = () => {
                       {fol?.isEditing ? (
                         <input
                           autoFocus
-                          className="border border-blue-300 rounded-lg px-3 py-1 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="border border-blue-300 rounded-lg px-2.5 py-1 w-full text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           defaultValue={fol.folderName}
                           onBlur={(e) =>
                             saveFolderName(c?.id, fol?.folderId, e.target.value)
@@ -443,7 +513,7 @@ const Sidebar = () => {
                           }
                           className="w-full flex justify-between items-center"
                         >
-                          <p className="text-sm font-medium text-slate-600 flex-1">
+                          <p className="flex-1 truncate text-[13px] font-medium text-slate-600">
                             {fol?.folderName}
                           </p>
                           <button
@@ -476,12 +546,12 @@ const Sidebar = () => {
                         {fol?.hasRequests?.map((req, reqId) => (
                           <div
                             key={reqId}
-                            className="flex items-center gap-3 py-2 px-3 pl-16 hover:bg-white border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group"
+                            className="flex items-center gap-2 py-1.5 px-2.5 pl-12 hover:bg-white border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group"
                           >
                             <span
                               className={`${
                                 methodColors1[req?.method as RequestMethod]
-                              } font-bold text-xs px-2 py-1 rounded bg-white border border-current min-w-[60px] text-center`}
+                              } font-bold text-[10px] px-1.5 py-0.5 rounded bg-white border border-current min-w-[50px] text-center`}
                             >
                               {req?.method}
                             </span>
@@ -489,7 +559,7 @@ const Sidebar = () => {
                             {req?.isEditing ? (
                               <input
                                 autoFocus
-                                className="border border-blue-300 rounded-lg px-3 py-1 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                                className="border border-blue-300 rounded-lg px-2.5 py-1 w-full text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                                 defaultValue={req?.reqName}
                                 onBlur={(e) =>
                                   saveRequestName(
@@ -522,7 +592,7 @@ const Sidebar = () => {
                                 onClick={() =>
                                   createReqTabArr(c?.id, fol?.folderId, req)
                                 }
-                                className="text-sm text-slate-700 flex-1 truncate group-hover:text-blue-600 transition-colors"
+                                className="flex-1 truncate text-[13px] text-slate-700 transition-colors group-hover:text-blue-600"
                               >
                                 {req?.reqName}
                               </p>
@@ -549,7 +619,7 @@ const Sidebar = () => {
         ))}
       </div>
 
-      <div className="border-t border-slate-200 bg-white p-4">
+      <div className="border-t border-slate-200 bg-white p-3">
         <p className="truncate text-sm font-semibold text-slate-700">
           {user?.name}
         </p>
