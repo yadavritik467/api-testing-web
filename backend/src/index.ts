@@ -1,6 +1,9 @@
 import cors from 'cors'
 import express, { type Request, type Response } from 'express'
-// import { dbConnection } from './db/db.js'
+import { dbConnection, prisma } from './db/db.js'
+import authRoutes from './routes/auth.js'
+import collectionRoutes from './routes/collections.js'
+import environmentRoutes from './routes/environments.js'
 import logger from './utils/logger.js'
 
 const app = express()
@@ -8,19 +11,67 @@ const app = express()
 const port = 4500
 app.use(
   cors({
-    origin: 'http://localhost:5174',
+    origin: ['http://localhost:5174', 'http://127.0.0.1:5174'],
+    credentials: true,
   })
 )
 
-// dbConnection()
-
+app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 
 app.get('/', (req: Request, res: Response) => {
   res.send('hii from EC2 !!')
 })
 
-app.listen(port, () => {
-  
-  logger.info(`server is running on  ${port}`)
-})
+app.use('/api/v1', authRoutes)
+app.use('/api/v1/collections', collectionRoutes)
+app.use('/api/v1/environments', environmentRoutes)
+
+const start = async () => {
+  try {
+    await dbConnection()
+  } catch {
+    logger.error('Database unavailable after retries, exiting')
+    process.exit(1)
+  }
+
+  const server = app.listen(port, () => {
+    logger.info(`server is running on  ${port}`)
+  })
+
+  const shutdown = (signal: string) => {
+    logger.info(`${signal} received, shutting down`)
+
+    server.close(async (error) => {
+      if (error) {
+        logger.error(`HTTP server close failed: ${error.message}`)
+        process.exit(1)
+      }
+
+      try {
+        await prisma.$disconnect()
+        logger.info('Database disconnected')
+        process.exit(0)
+      } catch (disconnectError) {
+        logger.error(
+          `Database disconnect failed: ${
+            disconnectError instanceof Error
+              ? disconnectError.message
+              : disconnectError
+          }`
+        )
+        process.exit(1)
+      }
+    })
+
+    setTimeout(() => {
+      logger.error('Forced shutdown after timeout')
+      process.exit(1)
+    }, 10_000).unref()
+  }
+
+  process.on('SIGINT', () => shutdown('SIGINT'))
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
+}
+
+start()

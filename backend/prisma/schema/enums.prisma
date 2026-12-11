@@ -1,0 +1,13 @@
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+}
+
+enum KeyValueScope {
+  HEADER
+  PARAM
+  FORM_DATA
+}

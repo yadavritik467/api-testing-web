@@ -1,0 +1,12 @@
+model Request {
+  id        Int        @id @default(autoincrement())
+  name      String
+  method    HttpMethod @default(GET)
+  url       String     @default("")
+  body      String?
+  folderId  Int
+  folder    Folder     @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  items     KeyValue[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}

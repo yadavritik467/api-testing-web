@@ -11,7 +11,14 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "build": "npx tsc",
-    "validate": "rimraf dist && rimraf logs && npm run format && npm run lint && npm run build"
+    "validate": "rimraf dist && rimraf logs && npm run format && npm run lint && npm run build",
+    "db:generate": "prisma generate --schema prisma/schema",
+    "db:push": "prisma db push --schema prisma/schema",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio --schema prisma/schema"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
@@ -19,20 +26,25 @@
   "description": "",
   "devDependencies": {
     "@eslint/js": "^9.39.2",
+    "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
+    "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^24.10.1",
     "eslint": "^9.39.2",
     "prettier": "^3.7.4",
+    "prisma": "^6.1.0",
     "rimraf": "^6.1.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.50.0"
   },
   "dependencies": {
+    "@prisma/client": "^6.1.0",
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "mongoose": "^9.0.0",
+    "jsonwebtoken": "^9.0.2",
     "nodemon": "^3.1.11",
     "winston": "^3.19.0"
   }
