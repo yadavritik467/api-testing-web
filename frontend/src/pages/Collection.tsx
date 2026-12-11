@@ -49,7 +49,7 @@ const Collection = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="my-6">
-        <h3 className="text-xl font-bold text-gray-800">
+        <h3 className="text-lg font-semibold text-gray-800">
           Set your Headers globally in your collection
         </h3>
       </div>
@@ -130,7 +130,7 @@ const Collection = () => {
       </div>
 
       <div className="my-6">
-        <h3 className="text-xl font-bold text-gray-800">
+        <h3 className="text-lg font-semibold text-gray-800">
           Set your environment variables globally in your collection
         </h3>
       </div>

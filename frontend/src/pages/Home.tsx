@@ -324,10 +324,10 @@ const Home = () => {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
+          <h1 className="text-xl md:text-2xl font-semibold text-gray-800">
             API Testing Frameworkd
           </h1>
-          <p className="text-gray-600 mt-1">Test your API endpoints</p>
+          <p className="text-sm text-gray-500 mt-1">Test your API endpoints</p>
         </div>
 
         {requestArr?.length ? (
