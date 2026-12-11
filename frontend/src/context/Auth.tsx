@@ -33,7 +33,7 @@ interface AuthContextValue {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
   signup: (input: SignupInput) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const STORAGE_KEY = 'auth'
@@ -83,8 +83,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     saveSession(data)
   }
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      if (session?.token) {
+        await axios.post(
+          `${apiBaseUrl}/api/v1/logout`,
+          {},
+          { headers: { Authorization: `Bearer ${session.token}` } }
+        )
+      }
+    } catch {
+      // logout is best-effort; local session is cleared regardless
+    }
+
     localStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem('organizationId')
     setSession(null)
   }
 

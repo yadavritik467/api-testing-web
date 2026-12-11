@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
 import './index.css'
 import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards'
+import ErrorBoundary from './components/ErrorBoundary'
 import AppLayout from './layouts/AppLayout'
 import Loader from './ui/Loader'
 
@@ -10,6 +11,7 @@ const Login = lazy(() => import('./pages/Login'))
 const Signup = lazy(() => import('./pages/Signup'))
 const Home = lazy(() => import('./pages/Home'))
 const Collection = lazy(() => import('./pages/Collection'))
+const CreateOrganization = lazy(() => import('./pages/CreateOrganization'))
 
 
 const PageLoader = () => (
@@ -19,7 +21,7 @@ const PageLoader = () => (
 )
 const App = () => {
   return (
-    <>
+    <ErrorBoundary>
       <ToastContainer position="top-right" />
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -39,13 +41,17 @@ const App = () => {
                 path="/collection/:collectionId/request"
                 element={<Home />}
               />
+              <Route
+                path="/organizations/new"
+                element={<CreateOrganization />}
+              />
             </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </>
+    </ErrorBoundary>
   )
 }
 
