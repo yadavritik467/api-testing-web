@@ -1,9 +1,11 @@
 import cors from 'cors'
 import express, { type Request, type Response } from 'express'
 import { dbConnection, prisma } from './db/db.js'
+import { errorHandler } from './middleware/error.js'
 import authRoutes from './routes/auth.js'
 import collectionRoutes from './routes/collections.js'
 import environmentRoutes from './routes/environments.js'
+import organizationRoutes from './routes/organizations.js'
 import logger from './utils/logger.js'
 
 const app = express()
@@ -20,12 +22,14 @@ app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 
 app.get('/', (req: Request, res: Response) => {
-  res.send('hii from EC2 !!')
+  return res.send('hii from EC2 !!')
 })
 
 app.use('/api/v1', authRoutes)
 app.use('/api/v1/collections', collectionRoutes)
 app.use('/api/v1/environments', environmentRoutes)
+app.use('/api/v1/organizations', organizationRoutes)
+app.use(errorHandler)
 
 const start = async () => {
   try {
