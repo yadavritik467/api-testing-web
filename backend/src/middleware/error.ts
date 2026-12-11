@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import { HttpError } from '../utils/httpError.js'
+import { sendResponse } from '../utils/sendResponse.js'
 import logger from '../utils/logger.js'
 
 export const errorHandler: ErrorRequestHandler = (
@@ -13,11 +14,11 @@ export const errorHandler: ErrorRequestHandler = (
   }
 
   if (error instanceof HttpError) {
-    return res.status(error.status).json({ message: error.message })
+    return sendResponse(res, error.message, error.status, undefined, false)
   }
 
   logger.error(
     `Unhandled error: ${error instanceof Error ? error.message : error}`
   )
-  return res.status(500).json({ message: 'Internal server error' })
+  return sendResponse(res, 'Internal server error', 500, undefined, false)
 }

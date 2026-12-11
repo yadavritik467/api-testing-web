@@ -1,5 +1,5 @@
 import cors from 'cors'
-import express, { type Request, type Response } from 'express'
+import express from 'express'
 import { dbConnection, prisma } from './db/db.js'
 import { errorHandler } from './middleware/error.js'
 import authRoutes from './routes/auth.js'
@@ -7,6 +7,7 @@ import collectionRoutes from './routes/collections.js'
 import environmentRoutes from './routes/environments.js'
 import organizationRoutes from './routes/organizations.js'
 import logger from './utils/logger.js'
+import { sendResponse } from './utils/sendResponse.js'
 
 const app = express()
 
@@ -21,8 +22,8 @@ app.use(
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 
-app.get('/', (req: Request, res: Response) => {
-  return res.send('hii from EC2 !!')
+app.get('/', (_req, res) => {
+  return sendResponse(res, 'API is running', 200, { service: 'api-testing-web' })
 })
 
 app.use('/api/v1', authRoutes)
