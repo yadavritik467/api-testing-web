@@ -1,4 +1,5 @@
 import ReactDOM from 'react-dom/client'
+import './interceptor/interceptor'
 import App from './App.tsx'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/Auth.tsx'

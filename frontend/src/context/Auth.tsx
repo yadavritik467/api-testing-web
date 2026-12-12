@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -45,8 +46,8 @@ const post = async <T,>(path: string, body: unknown): Promise<T> => {
     return data
   } catch (error) {
     const message = axios.isAxiosError(error)
-      ? (error.response?.data as { message?: string } | undefined)?.message ??
-        error.message
+      ? ((error.response?.data as { message?: string } | undefined)?.message ??
+        error.message)
       : 'Something went wrong'
 
     throw new Error(message)
@@ -64,6 +65,50 @@ const readSession = (): AuthSession | null => {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<AuthSession | null>(readSession)
+  const getTokenExpiry = (token: string) => {
+    try {
+      const payload = token.split('.')[1]
+      if (!payload) return null
+
+      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+      const padded = base64.padEnd(
+        base64.length + ((4 - (base64.length % 4)) % 4),
+        '='
+      )
+      const { exp } = JSON.parse(atob(padded)) as { exp?: number }
+
+      return typeof exp === 'number' ? exp * 1000 : null
+    } catch {
+      return null
+    }
+  }
+
+  useEffect(() => {
+    const clearSession = () => {
+      localStorage.removeItem(STORAGE_KEY)
+      sessionStorage.removeItem('organizationId')
+      setSession(null)
+    }
+
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined
+
+    if (session?.token) {
+      const expiry = getTokenExpiry(session.token)
+
+      if (!expiry || expiry <= Date.now()) {
+        clearSession()
+        return
+      }
+
+      expiryTimer = setTimeout(clearSession, expiry - Date.now())
+    }
+
+    window.addEventListener('auth:expired', clearSession)
+    return () => {
+      window.removeEventListener('auth:expired', clearSession)
+      if (expiryTimer) clearTimeout(expiryTimer)
+    }
+  }, [session])
 
   const saveSession = (next: AuthSession) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
