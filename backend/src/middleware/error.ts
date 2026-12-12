@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express'
 import { AppError } from '../errors/AppError.js'
 import { HttpError } from '../utils/httpError.js'
+import { toDatabaseError } from '../utils/prismaError.js'
 import { sendResponse } from '../utils/sendResponse.js'
 import logger from '../utils/logger.js'
 
@@ -20,6 +21,21 @@ export const errorHandler: ErrorRequestHandler = (
 
   if (error instanceof HttpError) {
     return sendResponse(res, error.message, error.status, undefined, false)
+  }
+
+  const databaseError = toDatabaseError(error)
+
+  if (databaseError) {
+    logger.error(
+      `Database error: ${error instanceof Error ? error.message : error}`
+    )
+    return sendResponse(
+      res,
+      databaseError.message,
+      databaseError.status,
+      undefined,
+      false
+    )
   }
 
   logger.error(
