@@ -5,6 +5,7 @@ export const ProtectedRoute = () => {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
 
+  console.log('is ',isAuthenticated)
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
