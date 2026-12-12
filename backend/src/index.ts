@@ -2,6 +2,7 @@ import cors from 'cors'
 import express from 'express'
 import { dbConnection, prisma } from './db/db.js'
 import { errorHandler } from './middleware/error.js'
+import { apiRateLimit, authRateLimit } from './middleware/rateLimit.js'
 import authRoutes from './routes/auth.js'
 import collectionRoutes from './routes/collections.js'
 import environmentRoutes from './routes/environments.js'
@@ -21,6 +22,9 @@ app.use(
 
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
+
+app.use('/api', apiRateLimit)
+app.use(['/api/v1/srop-login', '/api/v1/srop-signup'], authRateLimit)
 
 app.get('/', (_req, res) => {
   return sendResponse(res, 'API is running', 200, {
