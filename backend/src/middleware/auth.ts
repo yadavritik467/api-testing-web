@@ -1,10 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
-import jwt from 'jsonwebtoken'
 import { prisma } from '../db/db.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { HttpError } from '../utils/httpError.js'
-
-const jwtSecret = process.env.JWT_SECRET ?? 'dev_secret_change_me'
+import { verify_token } from '../utils/security.js'
 
 export interface AuthUser {
   id: string
@@ -21,16 +19,11 @@ export const requireAuth = asyncHandler(
       throw new HttpError(401, 'Authentication required')
     }
 
-    let payload: { userId?: string; ver?: number }
+    const payload = verify_token(token, next) as
+      | { userId?: string; ver?: number }
+      | undefined
 
-    try {
-      payload = jwt.verify(token, jwtSecret) as {
-        userId?: string
-        ver?: number
-      }
-    } catch {
-      throw new HttpError(401, 'Invalid or expired token')
-    }
+    if (!payload) return
 
     const user = payload.userId
       ? await prisma.user.findUnique({
@@ -47,7 +40,16 @@ export const requireAuth = asyncHandler(
       throw new HttpError(401, 'Session expired, please log in again')
     }
 
-    res.locals.user = { id: user.id, name: user.name, email: user.email }
+    const authenticatedUser = {
+      id: user.id,
+      _id: user.id,
+      name: user.name,
+      email: user.email,
+    }
+
+    ;(req as Request & { user?: typeof authenticatedUser }).user =
+      authenticatedUser
+    res.locals.user = authenticatedUser
     next()
   }
 )

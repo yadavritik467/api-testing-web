@@ -1,9 +1,9 @@
 import { OrganizationRole, Prisma } from '@prisma/client'
-import bcrypt from 'bcryptjs'
 import { prisma } from '../db/db.js'
 import type { AuthUser } from '../middleware/auth.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { HttpError } from '../utils/httpError.js'
+import { hashed_password } from '../utils/security.js'
 import { sendResponse } from '../utils/sendResponse.js'
 
 const DEFAULT_MEMBER_PASSWORD = 'Password@123'
@@ -124,7 +124,7 @@ export const addMember = async (
           name: email.split('@')[0] ?? email,
           email,
           phone: null,
-          password: await bcrypt.hash(password, 10),
+          password: await hashed_password(password),
         },
       })
       createdUser = true

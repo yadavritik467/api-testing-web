@@ -1,20 +1,14 @@
 import { Prisma } from '@prisma/client'
-import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
 import { prisma } from '../db/db.js'
 import type { AuthUser } from '../middleware/auth.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { HttpError } from '../utils/httpError.js'
+import {
+  compare_password,
+  generate_token,
+  hashed_password,
+} from '../utils/security.js'
 import { sendResponse } from '../utils/sendResponse.js'
-
-const jwtSecret = process.env.JWT_SECRET ?? 'dev_secret_change_me'
-
-const signToken = (user: { id: string; email: string; tokenVersion: number }) =>
-  jwt.sign(
-    { userId: user.id, email: user.email, ver: user.tokenVersion },
-    jwtSecret,
-    { expiresIn: '1d' }
-  )
 
 const publicUser = (user: {
   id: string
@@ -43,7 +37,7 @@ export const signup = async (input: {
   if (await prisma.user.findUnique({ where: { email } })) {
     throw new HttpError(409, 'User already exists')
   }
-  const hash_pass = await bcrypt.hash(password, 10)
+  const hash_pass = await hashed_password(password)
   const user = await prisma.user
     .create({
       data: {
@@ -63,7 +57,7 @@ export const signup = async (input: {
       throw error
     })
 
-  return { token: signToken(user), user: publicUser(user) }
+  return { token: generate_token(user.id, user.tokenVersion), user: publicUser(user) }
 }
 
 export const login = async (input: { email?: string; password?: string }) => {
@@ -77,13 +71,13 @@ export const login = async (input: { email?: string; password?: string }) => {
   if (!user) {
     throw new HttpError(401, 'Invalid credentials')
   }
-  const is_match = await bcrypt.compare(password, user?.password)
+  const is_match = await compare_password(password, user.password)
 
   if (!is_match) {
     throw new HttpError(401, 'Invalid credentials')
   }
 
-  return { token: signToken(user), user: publicUser(user) }
+  return { token: generate_token(user.id, user.tokenVersion), user: publicUser(user) }
 }
 
 export const logout = async (userId: string) => {
@@ -116,7 +110,7 @@ export const refreshToken = async (userId: string) => {
     throw new HttpError(401, 'User no longer exists')
   }
 
-  return { token: signToken(user), user: publicUser(user) }
+  return { token: generate_token(user.id, user.tokenVersion), user: publicUser(user) }
 }
 
 export const refreshTokenHandler = asyncHandler(async (_req, res) => {

@@ -18,8 +18,10 @@ export const compare_password = async (
   return is_matched
 }
 
-export const generate_token = (userId: string): string => {
-  const token = jwt.sign({ _id: userId }, JWT_SECRET, { expiresIn: '1d' })
+export const generate_token = (userId: string, tokenVersion = 0): string => {
+  const token = jwt.sign({ _id: userId, userId, ver: tokenVersion }, JWT_SECRET, {
+    expiresIn: '1d',
+  })
   return token
 }
 
