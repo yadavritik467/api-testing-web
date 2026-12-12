@@ -108,3 +108,19 @@ export const logoutHandler = asyncHandler(async (_req, res) => {
   await logout(user.id)
   return sendResponse(res, 'Logged out')
 })
+
+export const refreshToken = async (userId: string) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+
+  if (!user) {
+    throw new HttpError(401, 'User no longer exists')
+  }
+
+  return { token: signToken(user), user: publicUser(user) }
+}
+
+export const refreshTokenHandler = asyncHandler(async (_req, res) => {
+  const user = res.locals.user as AuthUser
+  const data = await refreshToken(user.id)
+  return sendResponse(res, 'Token refreshed', 200, data)
+})
