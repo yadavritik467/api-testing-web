@@ -90,14 +90,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(null)
     }
 
+    const refreshSession = async (token: string) => {
+      try {
+        const { data } = await axios.post<AuthSession>(
+          `${apiBaseUrl}/api/v1/refresh-token`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+        setSession(data)
+      } catch {
+        // 401 interceptor clears expired sessions
+      }
+    }
+
     let expiryTimer: ReturnType<typeof setTimeout> | undefined
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
     if (session?.token) {
-      const expiry = getTokenExpiry(session.token)
+      const token = session.token
+      const expiry = getTokenExpiry(token)
 
       if (!expiry || expiry <= Date.now()) {
         clearSession()
         return
+      }
+
+      const refreshIn = expiry - Date.now() - 15 * 60 * 1000
+
+      if (refreshIn <= 0) {
+        void refreshSession(token)
+      } else {
+        refreshTimer = setTimeout(() => void refreshSession(token), refreshIn)
       }
 
       expiryTimer = setTimeout(clearSession, expiry - Date.now())
@@ -107,6 +131,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       window.removeEventListener('auth:expired', clearSession)
       if (expiryTimer) clearTimeout(expiryTimer)
+      if (refreshTimer) clearTimeout(refreshTimer)
     }
   }, [session])
 
