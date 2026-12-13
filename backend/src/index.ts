@@ -6,7 +6,9 @@ import { apiRateLimit, authRateLimit } from './middleware/rateLimit.js'
 import authRoutes from './routes/auth.js'
 import collectionRoutes from './routes/collections.js'
 import environmentRoutes from './routes/environments.js'
+import folderRoutes from './routes/folders.js'
 import organizationRoutes from './routes/organizations.js'
+import requestRoutes from './routes/requests.js'
 import logger from './utils/logger.js'
 import { sendResponse } from './utils/sendResponse.js'
 
@@ -35,6 +37,8 @@ app.get('/', (_req, res) => {
 app.use('/api/v1', authRoutes)
 app.use('/api/v1/collections', collectionRoutes)
 app.use('/api/v1/environments', environmentRoutes)
+app.use('/api/v1/folders', folderRoutes)
+app.use('/api/v1/requests', requestRoutes)
 app.use('/api/v1/organizations', organizationRoutes)
 app.use(errorHandler)
 
