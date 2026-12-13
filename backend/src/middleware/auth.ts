@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 import { prisma } from '../db/db.js'
-import { asyncHandler } from '../utils/asyncHandler.js'
-import { HttpError } from '../utils/httpError.js'
 import { verify_token } from '../utils/security.js'
+import { asyncHandler } from '../errors/asyncHandler.js'
+import { HttpError } from '../errors/httpError.js'
 
 export interface AuthUser {
   id: string

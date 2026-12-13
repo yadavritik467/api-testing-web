@@ -1,5 +1,5 @@
 import { prisma } from '../db/db.js'
-import { asyncHandler } from '../utils/asyncHandler.js'
+import { asyncHandler } from '../errors/asyncHandler.js'
 import { sendResponse } from '../utils/sendResponse.js'
 
 export const getEnvironments = async () => {

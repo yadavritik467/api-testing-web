@@ -1,5 +1,5 @@
 import { prisma } from '../db/db.js'
-import { HttpError } from './httpError.js'
+import { HttpError } from '../errors/httpError.js'
 
 const memberSelect = (userId: string) => ({
   organization: {

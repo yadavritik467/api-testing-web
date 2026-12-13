@@ -1,8 +1,8 @@
 import { OrganizationRole, Prisma } from '@prisma/client'
 import { prisma } from '../db/db.js'
 import type { AuthUser } from '../middleware/auth.js'
-import { asyncHandler } from '../utils/asyncHandler.js'
-import { HttpError } from '../utils/httpError.js'
+import { asyncHandler } from '../errors/asyncHandler.js'
+import { HttpError } from '../errors/httpError.js'
 import { hashed_password } from '../utils/security.js'
 import { sendResponse } from '../utils/sendResponse.js'
 

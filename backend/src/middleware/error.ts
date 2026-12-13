@@ -1,7 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
-import { AppError } from '../errors/AppError.js'
-import { HttpError } from '../utils/httpError.js'
-import { toDatabaseError } from '../utils/prismaError.js'
+import { HttpError } from '../errors/httpError.js'
+import { toDatabaseError } from '../errors/prismaError.js'
 import { sendResponse } from '../utils/sendResponse.js'
 import logger from '../utils/logger.js'
 
@@ -13,10 +12,6 @@ export const errorHandler: ErrorRequestHandler = (
 ) => {
   if (res.headersSent) {
     return next(error)
-  }
-
-  if (error instanceof AppError) {
-    return sendResponse(res, error.message, error.statusCode, undefined, false)
   }
 
   if (error instanceof HttpError) {
@@ -43,3 +38,5 @@ export const errorHandler: ErrorRequestHandler = (
   )
   return sendResponse(res, 'Internal server error', 500, undefined, false)
 }
+
+

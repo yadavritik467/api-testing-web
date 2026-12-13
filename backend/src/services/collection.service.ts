@@ -1,12 +1,12 @@
 import { KeyValueScope } from '@prisma/client'
 import { prisma } from '../db/db.js'
 import type { AuthUser } from '../middleware/auth.js'
-import { asyncHandler } from '../utils/asyncHandler.js'
+import { asyncHandler } from '../errors/asyncHandler.js'
 import {
   getAccessibleCollection,
   parseId,
 } from '../utils/collectionAccess.js'
-import { HttpError } from '../utils/httpError.js'
+import { HttpError } from '../errors/httpError.js'
 import { sendResponse } from '../utils/sendResponse.js'
 
 const ensureOrganizationMember = async (
