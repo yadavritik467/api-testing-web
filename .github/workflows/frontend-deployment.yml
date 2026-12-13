@@ -1,11 +1,8 @@
 name: Deploy Frontend to GitHub Pages
 
+# Automatic deployment is disabled because the frontend requires the REST API
+# and PostgreSQL, which are not hosted. Keep this workflow manual-only.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend-deployment.yml"
   workflow_dispatch:
 
 permissions:
