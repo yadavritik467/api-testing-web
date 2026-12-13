@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "NODE_ENV=PROD node dist/index.js",
-    "dev": "NODE_ENV=DEV tsx watch src/index.ts",
+    "dev": "NODE_ENV=DEV nodemon --legacy-watch --watch src --ext ts,json --signal SIGTERM --exec \"tsx src/index.ts\"",
+    "dev:tsx": "NODE_ENV=DEV tsx watch src/index.ts",
     "format:check": "prettier . --check",
     "format": "prettier --write .",
     "lint": "eslint .",
