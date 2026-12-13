@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Resizable } from 'react-resizable'
 import { useSearchParams } from 'react-router-dom'
 import { KeyValueItem, useCollection } from '../context/Collection'
+import { useCollectionVariables } from '../hooks/useCollectionVariables'
 import {
   Collection,
   Folder,
@@ -12,6 +13,7 @@ import {
 } from '../layouts/Sidebar'
 
 const Home = () => {
+  useCollectionVariables()
   const {
     // states,
     method,

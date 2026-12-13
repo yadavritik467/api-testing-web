@@ -1,7 +1,9 @@
 import { Plus, X } from 'lucide-react'
 import { useCollection } from '../context/Collection'
+import { useCollectionVariables } from '../hooks/useCollectionVariables'
 
 const Collection = () => {
+  useCollectionVariables()
   const { globalHeaders, setGlobalHeaders, environments, setEnvironments } =
     useCollection()
 
