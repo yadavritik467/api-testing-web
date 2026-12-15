@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { Resizable } from 'react-resizable'
 import { useSearchParams } from 'react-router-dom'
 import { KeyValueItem, useCollection } from '../context/Collection'
-import { useCollectionVariables } from '../hooks/useCollectionVariables'
 import {
   Collection,
   Folder,
@@ -13,7 +12,6 @@ import {
 } from '../layouts/Sidebar'
 
 const Home = () => {
-  useCollectionVariables()
   const {
     // states,
     method,
@@ -54,7 +52,7 @@ const Home = () => {
     PatchMethod,
     DeleteMethod,
   } = useCollection()
-  const [editorHeight, setEditorHeight] = useState(220) // px
+  const [editorHeight, setEditorHeight] = useState(300) // px
 
   const [reqId, setReqId] = useState<number>(-1)
 
@@ -322,18 +320,18 @@ const Home = () => {
     )
   }
   return (
-    <div className="min-h-screen bg-gray-50 p-3 md:p-4">
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-4">
-          <h1 className="text-xl md:text-2xl font-semibold text-gray-800">
+        <div className="mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
             API Testing Frameworkd
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Test your API endpoints</p>
+          <p className="text-gray-600 mt-1">Test your API endpoints</p>
         </div>
 
         {requestArr?.length ? (
-          <div className="w-[100%] overflow-x-scroll border h-[48px] flex ">
+          <div className="w-[100%] overflow-x-scroll border h-[60px] flex ">
             {requestArr?.map((r, i) => (
               <div
                 key={i}
@@ -352,21 +350,21 @@ const Home = () => {
                   r?.reqId === RequestID
                     ? 'bg-slate-200'
                     : 'bg-white'
-                } w-[260px] relative h-full border border-blue-200 cursor-pointer `}
+                } w-[300px] relative h-full border border-blue-200 cursor-pointer `}
               >
-                <div className="flex justify-start items-center gap-2 py-1.5 px-2.5 border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group">
+                <div className="flex justify-start items-center gap-3 py-2 px-3 border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group">
                   <span
-                    className={`${methodColors1['GET']} font-bold text-[10px] px-1.5 py-0.5 rounded bg-white border border-current min-w-[50px] text-center`}
+                    className={`${methodColors1['GET']} font-bold text-xs px-2 py-1 rounded bg-white border border-current min-w-[60px] text-center`}
                   >
                     {r?.method}
                   </span>
 
-                  <p className="text-[13px] text-slate-700 flex-1 truncate group-hover:text-blue-600 transition-colors">
+                  <p className="text-sm text-slate-700 flex-1 truncate group-hover:text-blue-600 transition-colors">
                     {r?.reqName}
                   </p>
                   {reqId === r?.reqId && (
                     <X
-                      className={`text-red-400 w-4 h-4`}
+                      className={`text-red-400 w-5 h-5`}
                       onClick={(e) => {
                         e.stopPropagation()
                         removeFromTab(
@@ -384,15 +382,15 @@ const Home = () => {
         ) : null}
 
         {/* Main Request Builder */}
-        <div className="bg-white rounded-lg shadow-md p-3 md:p-4 mb-4">
+        <div className="bg-white rounded-lg shadow-md p-4 md:p-6 mb-6">
           {/* Method and URL Row */}
-          <div className="flex flex-col md:flex-row gap-2 mb-4">
+          <div className="flex flex-col md:flex-row gap-3 mb-6">
             {/* Method Dropdown */}
             <div className="relative">
               <select
                 value={method}
                 onChange={(e) => updatingReqMethod(e)}
-                className={`${methodColors[method as RequestMethod]} text-white font-semibold px-3 py-2 text-sm rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 appearance-none pr-10 w-full md:w-auto`}
+                className={`${methodColors[method as RequestMethod]} text-white font-semibold px-4 py-3 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 appearance-none pr-10 w-full md:w-auto`}
               >
                 {methods.map((m) => (
                   <option key={m} value={m} className="bg-white text-gray-800">
@@ -423,7 +421,7 @@ const Home = () => {
                 <select
                   value={envVal ?? 'Select env'}
                   onChange={(e) => setEnvVal(e.target.value)}
-                  className={` bg-transparent text-gray-600 font-semibold px-3 py-2 text-sm rounded-lg cursor-pointer focus:outline-none border-2 border-blue-500  focus:ring-blue-500 appearance-none pr-10 w-full md:w-auto`}
+                  className={` bg-transparent text-gray-600 font-semibold px-4 py-3 rounded-lg cursor-pointer focus:outline-none border-2 border-blue-500  focus:ring-blue-500 appearance-none pr-10 w-full md:w-auto`}
                 >
                   <option value="" className="bg-white text-gray-800">
                     Select env
@@ -462,27 +460,27 @@ const Home = () => {
               value={finalUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="Enter request URL"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
 
             {/* Send Button */}
             <button
               onClick={() => sendRequest()}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 text-sm rounded-lg flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-4 w-4" />
               <span>Send</span>
             </button>
           </div>
 
           {/* Tabs */}
-          <div className="border-b border-gray-200 mb-3">
+          <div className="border-b border-gray-200 mb-4">
             <div className="flex flex-wrap gap-2 md:gap-0">
               {['params', 'headers', 'body'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
+                  className={`px-4 py-2 font-medium capitalize transition-colors ${
                     activeTab === tab
                       ? 'text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-600 hover:text-gray-800'
@@ -495,14 +493,14 @@ const Home = () => {
           </div>
 
           {/* Tab Content */}
-          <div className="min-h-[160px]">
+          <div className="min-h-[200px]">
             {/* Params Tab */}
             {activeTab === 'params' && (
               <div className="space-y-3">
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="text-left text-xs text-gray-600">
+                      <tr className="text-left text-sm text-gray-600">
                         <th className="pb-2 w-8"></th>
                         <th className="pb-2 px-2">Key</th>
                         <th className="pb-2 px-2">Value</th>
@@ -519,7 +517,7 @@ const Home = () => {
                               onChange={(e) =>
                                 updateParam(index, 'enabled', e.target.checked)
                               }
-                              className="w-3.5 h-3.5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1 px-2">
@@ -530,7 +528,7 @@ const Home = () => {
                                 updateParam(index, 'key', e.target.value)
                               }
                               placeholder="Key"
-                              className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1 px-2">
@@ -541,7 +539,7 @@ const Home = () => {
                                 updateParam(index, 'value', e.target.value)
                               }
                               placeholder="Value"
-                              className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1">
@@ -559,7 +557,7 @@ const Home = () => {
                 </div>
                 <button
                   onClick={addParam}
-                  className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                  className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1"
                 >
                   <Plus className="h-4 w-4" />
                   Add Parameter
@@ -573,7 +571,7 @@ const Home = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="text-left text-xs text-gray-600">
+                      <tr className="text-left text-sm text-gray-600">
                         <th className="pb-2 w-8"></th>
                         <th className="pb-2 px-2">Key</th>
                         <th className="pb-2 px-2">Value</th>
@@ -592,7 +590,7 @@ const Home = () => {
                                 updateHeader(index, 'enabled', e.target.checked)
                               }
                               style={{ opacity: isGlobalHeaders() ? 0.5 : 1 }}
-                              className="w-3.5 h-3.5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1 px-2">
@@ -605,7 +603,7 @@ const Home = () => {
                               }
                               placeholder="Key"
                               style={{ opacity: isGlobalHeaders() ? 0.5 : 1 }}
-                              className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1 px-2">
@@ -618,7 +616,7 @@ const Home = () => {
                               placeholder="Value"
                               disabled={isGlobalHeaders()}
                               style={{ opacity: isGlobalHeaders() ? 0.5 : 1 }}
-                              className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1">
@@ -640,7 +638,7 @@ const Home = () => {
                   onClick={addHeader}
                   disabled={isGlobalHeaders()}
                   style={{ opacity: isGlobalHeaders() ? 0.5 : 1 }}
-                  className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                  className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1"
                 >
                   <Plus className="h-4 w-4" />
                   Add Header
@@ -654,7 +652,7 @@ const Home = () => {
                 <div className="flex w-full">
                   <button
                     onClick={() => setBodyMode('raw')}
-                    className={`w-[50%] mb-3 text-sm ${
+                    className={`w-[50%] mb-4  ${
                       bodyMode === 'raw'
                         ? 'text-blue-600 border-r-2 border-b-2 border-blue-600'
                         : 'text-gray-600 hover:text-gray-800'
@@ -664,7 +662,7 @@ const Home = () => {
                   </button>
                   <button
                     onClick={() => setBodyMode('formData')}
-                    className={`w-[50%] mb-3 text-sm ${
+                    className={`w-[50%] mb-4  ${
                       bodyMode === 'formData'
                         ? 'text-blue-600 border-l-2 border-b-2 border-blue-600'
                         : 'text-gray-600 hover:text-gray-800'
@@ -698,7 +696,7 @@ const Home = () => {
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead>
-                          <tr className="text-left text-xs text-gray-600">
+                          <tr className="text-left text-sm text-gray-600">
                             <th className="pb-2 w-8"></th>
                             <th className="pb-2 px-2">type</th>
                             <th className="pb-2 px-2">Key</th>
@@ -720,7 +718,7 @@ const Home = () => {
                                       e.target.checked
                                     )
                                   }
-                                  className="w-3.5 h-3.5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                                 />
                               </td>
                               <td className="py-1">
@@ -739,7 +737,7 @@ const Home = () => {
                                       )
                                     )
                                   }
-                                  className="w-full px-2.5 py-1.5 text-[13px] bg-white cursor-pointer border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  className="w-full px-4 py-2 bg-white cursor-pointer border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
                                   <option value="text">Text</option>
                                   <option value="file">File</option>
@@ -753,7 +751,7 @@ const Home = () => {
                                     updateFormData(index, 'key', e.target.value)
                                   }
                                   placeholder="Key"
-                                  className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                               </td>
                               <td className="py-1 px-2">
@@ -772,7 +770,7 @@ const Home = () => {
                                     )
                                   }
                                   placeholder="Value"
-                                  className="w-full px-2.5 py-1.5 text-[13px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                               </td>
                               <td className="py-1">
@@ -790,7 +788,7 @@ const Home = () => {
                     </div>
                     <button
                       onClick={addFormData}
-                      className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                      className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1"
                     >
                       <Plus className="h-4 w-4" />
                       Add Form Data
@@ -807,7 +805,7 @@ const Home = () => {
           <div className="w-full">
             <div className="flex justify-end items-center gap-3">
               <div
-                className={`px-2.5 my-2 w-fit py-0.5 gap-3 text-xs flex rounded-md border ${
+                className={`px-3 my-3 w-fit py-1 flex gap-4 rounded-md border ${
                   getStatusInfo(showResponse?.status ?? -1)?.bg
                 } ${getStatusInfo(showResponse?.status ?? -1).text}`}
               >
@@ -815,7 +813,7 @@ const Home = () => {
                 {getStatusInfo(showResponse?.status ?? -1).label}
               </div>
               <div
-                className={`px-2.5 my-2 w-fit py-0.5 gap-3 text-xs rounded-md border ${
+                className={`px-3 my-3 w-fit py-1 gap-4 rounded-md border ${
                   getStatusInfo(showResponse?.status ?? -1).bg
                 } ${getStatusInfo(showResponse?.status ?? -1).text}`}
               >
@@ -824,7 +822,7 @@ const Home = () => {
             </div>
             <pre
               style={{
-                height: '340px',
+                height: '600px',
                 overflow: 'scroll',
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-all',
@@ -838,11 +836,11 @@ const Home = () => {
             </pre>
           </div>
         ) : (
-          <div className="bg-white rounded-lg shadow-md p-3 md:p-4">
-            <h2 className="text-base font-semibold text-gray-800 mb-3">
+          <div className="bg-white rounded-lg shadow-md p-4 md:p-6">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">
               Response
             </h2>
-            <div className="bg-gray-100 rounded-lg p-3 min-h-[140px] text-gray-500 flex items-center justify-center">
+            <div className="bg-gray-100 rounded-lg p-4 min-h-[200px] text-gray-500 flex items-center justify-center">
               Click {'"Send"'} to see the response
             </div>
           </div>
