@@ -1,0 +1,11 @@
+model KeyValue {
+  id        Int           @id @default(autoincrement())
+  key       String
+  value     String
+  enabled   Boolean       @default(false)
+  type      String        @default("text")
+  scope     KeyValueScope
+  requestId Int?
+  request   Request?      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+}

@@ -1,11 +1,5 @@
 import axios, { AxiosError, AxiosResponse } from 'axios'
-import React, {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from 'react'
+import React, { createContext, ReactNode, useContext, useState } from 'react'
 import { Collection, Request } from '../layouts/Sidebar'
 import { ApiHandler } from '../utils/utils'
 
@@ -125,29 +119,8 @@ export const CollectionProvider: React.FC<{ children: ReactNode }> = ({
       enabled: true,
     },
   ])
-  const [globalHeaders, setGlobalHeaders] = useState<KeyValueItem[]>(
-    JSON.parse(localStorage.getItem('globalHeaders') as string) || [
-      {
-        key: '',
-        value: '',
-        enabled: false,
-      },
-    ]
-  )
-  const [environments, setEnvironments] = useState<KeyValueItem[]>(
-    JSON.parse(localStorage.getItem('environments') as string) || [
-      {
-        key: 'PROD_URL',
-        value: 'https://prod.com',
-        enabled: true,
-      },
-      {
-        key: 'DEV_URL',
-        value: 'https://dev.com',
-        enabled: true,
-      },
-    ]
-  )
+  const [globalHeaders, setGlobalHeaders] = useState<KeyValueItem[]>([])
+  const [environments, setEnvironments] = useState<KeyValueItem[]>([])
   const [body, setBody] = useState('')
   const [showResponse, setShowResponse] = useState<
     ApiResponse | AxiosError | null
@@ -186,15 +159,6 @@ export const CollectionProvider: React.FC<{ children: ReactNode }> = ({
   const isGlobalHeaders = () => {
     return globalHeaders.filter((h) => h.enabled === true)?.length > 0
   }
-
-  useEffect(() => {
-    if (globalHeaders?.length) {
-      localStorage.setItem('globalHeaders', JSON.stringify(globalHeaders))
-    }
-    if (environments?.length) {
-      localStorage.setItem('environments', JSON.stringify(environments))
-    }
-  }, [globalHeaders, environments])
 
   const generateUrlWithEnv = () => {
     return envVal !== '' ? envVal + finalUrl : finalUrl
