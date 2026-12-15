@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken'
 import { JWT_SECRET } from '../config/environment.js'
 import type { NextFunction } from 'express'
 import logger from './logger.js'
-import { HttpError } from '../errors/httpError.js'
+import { AppError } from '../errors/AppError.js'
 
 export const hashed_password = async (password: string): Promise<string> => {
   const hashed = await bcrypt.hash(password, 10)
@@ -18,10 +18,8 @@ export const compare_password = async (
   return is_matched
 }
 
-export const generate_token = (userId: string, tokenVersion = 0): string => {
-  const token = jwt.sign({ _id: userId, userId, ver: tokenVersion }, JWT_SECRET, {
-    expiresIn: '1d',
-  })
+export const generate_token = (userId: string): string => {
+  const token = jwt.sign({ _id: userId }, JWT_SECRET, { expiresIn: '1d' })
   return token
 }
 
@@ -32,8 +30,8 @@ export const verify_token = (token: string, next: NextFunction) => {
   } catch (error) {
     logger.error(error)
     if (error instanceof jwt.TokenExpiredError) {
-      return next(new HttpError(419, 'JWT token has expired'))
+      return next(new AppError(`JWT token has expired`, 419))
     }
-    return next(new HttpError(403, 'Invalid token'))
+    return next(new AppError(`Invalid token`, 403))
   }
 }
