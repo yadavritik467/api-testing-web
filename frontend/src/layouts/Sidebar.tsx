@@ -1,29 +1,6 @@
-import {
-  Building2,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  LogOut,
-  Plus,
-  Trash,
-} from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronRight, Folder, Plus, Trash } from 'lucide-react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'react-toastify'
-import {
-  createCollection as createCollectionApi,
-  createFolder as createFolderApi,
-  createRequest as createRequestApi,
-  deleteCollection as deleteCollectionApi,
-  deleteFolder as deleteFolderApi,
-  deleteRequest as deleteRequestApi,
-  listCollections,
-  renameCollection as renameCollectionApi,
-  renameFolder as renameFolderApi,
-  updateRequest as updateRequestApi,
-} from '../api/collections'
-import { listOrganizations, type Organization } from '../api/organizations'
-import { useAuth } from '../context/Auth'
 import { useCollection } from '../context/Collection'
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -48,7 +25,6 @@ export interface Collection {
   isCollectionOpen: boolean
   isEditing: boolean
   collectionName: string
-  organizationId?: string | null
   hasFolder: Folder[]
 }
 
@@ -62,120 +38,80 @@ export const methodColors1: Record<RequestMethod, string> = {
 
 const Sidebar = () => {
   const { collection, setCollection, setRequestArr } = useCollection()
-  const { user, token, logout } = useAuth()
   const navigate = useNavigate()
-  const [organizations, setOrganizations] = useState<Organization[]>([])
-  const [selectedOrg, setSelectedOrg] = useState<string | null>(() =>
-    sessionStorage.getItem('organizationId')
-  )
-
-  const reloadCollections = () => {
-    if (!token) return
-    listCollections(token, selectedOrg ?? undefined)
-      .then(setCollection)
-      .catch(() => toast.error('Could not load collections'))
-  }
 
   useEffect(() => {
-    reloadCollections()
-  }, [token, selectedOrg])
-
-  useEffect(() => {
-    if (!token) return
-
-    const load = () => {
-      listOrganizations(token)
-        .then((rows) => {
-          setOrganizations(rows)
-          setSelectedOrg((current) => {
-            if (!current) return null
-            if (rows.some((organization) => organization.id === current)) {
-              return current
-            }
-            sessionStorage.removeItem('organizationId')
-            return null
-          })
-        })
-        .catch(() => undefined)
-    }
-
-    load()
-    window.addEventListener('organizations:updated', load)
-    return () => window.removeEventListener('organizations:updated', load)
-  }, [token])
-
-  const createCollection = async () => {
-    if (!token) return
-
-    const tempId = -Date.now()
-    const tempFolderId = tempId - 1
-    const tempReqId = tempId - 2
-    const optimistic: Collection = {
-      id: tempId,
-      isCollectionOpen: true,
-      isEditing: false,
-      collectionName: 'New Collection',
-      organizationId: selectedOrg,
-      hasFolder: [
+    const stored: Collection[] = JSON.parse(
+      localStorage.getItem('collection') as string
+    )
+    if (stored?.length) {
+      const parsed = stored
+      setCollection(parsed)
+      return
+    } else {
+      const collecArr = [
         {
-          folderId: tempFolderId,
-          folderName: 'New Folder',
-          isFolderOpen: true,
+          id: 0,
+          isCollectionOpen: true,
           isEditing: false,
-          hasRequests: [
+          collectionName: 'New Collection',
+          hasFolder: [
             {
-              reqId: tempReqId,
+              folderId: 0,
+              folderName: 'New Folder',
+              isFolderOpen: true,
               isEditing: false,
-              reqName: 'New Request',
-              method: 'GET',
-              url: '',
+              hasRequests: [
+                {
+                  reqId: 0,
+                  isEditing: false,
+                  reqName: 'New Request',
+                  method: 'GET',
+                  url: '',
+                },
+              ],
             },
           ],
         },
-      ],
+      ]
+      setCollection(collecArr as Collection[])
+      return
     }
+  }, [])
 
-    setCollection((current) => [...current, optimistic])
-
-    try {
-      const { collection: created } = await createCollectionApi(
-        token,
-        selectedOrg ?? undefined
-      )
-      setCollection((current) =>
-        current.map((item) =>
-          item.id === tempId
-            ? {
-                ...item,
-                id: created.id,
-                collectionName: created.collectionName,
-                organizationId: created.organizationId,
-                hasFolder: item.hasFolder.map((folder) =>
-                  folder.folderId === tempFolderId
-                    ? {
-                        ...folder,
-                        folderId: created.folderId ?? folder.folderId,
-                        hasRequests: folder.hasRequests.map((request) =>
-                          request.reqId === tempReqId
-                            ? {
-                                ...request,
-                                reqId: created.reqId ?? request.reqId,
-                              }
-                            : request
-                        ),
-                      }
-                    : folder
-                ),
-              }
-            : item
-        )
-      )
-    } catch (error) {
-      setCollection((current) => current.filter((item) => item.id !== tempId))
-      toast.error(
-        error instanceof Error ? error.message : 'Could not create collection'
-      )
+  useEffect(() => {
+    if (collection?.length) {
+      localStorage.setItem('collection', JSON.stringify(collection))
     }
+  }, [collection])
+
+  const createCollection = () => {
+    setCollection((p) => [
+      ...p,
+      {
+        id: p?.length + 1,
+        isCollectionOpen: true,
+        isEditing: false,
+        collectionName: 'New Collection',
+        hasFolder: [
+          {
+            folderId: 0,
+            folderName: 'New Folder',
+            isEditing: false,
+            isFolderOpen: true,
+            hasRequests: [
+              {
+                reqId: 0,
+                isEditing: false,
+                reqName: 'New Request',
+                method: 'GET',
+                url: '',
+              },
+            ],
+          },
+        ],
+      },
+    ])
   }
 
   // collection logic
@@ -186,20 +122,8 @@ const Sidebar = () => {
     setCollection((cols) => cols?.map((c) => (c.id === colId ? fn(c) : c)))
   }
 
-  const deleteCollecion = async (colId: number) => {
-    const snapshot = collection
+  const deleteCollecion = (colId: number) => {
     setCollection((cols) => cols?.filter((c) => c.id !== colId))
-
-    if (!token || colId < 0) return
-
-    try {
-      await deleteCollectionApi(token, colId)
-    } catch (error) {
-      setCollection(snapshot)
-      toast.error(
-        error instanceof Error ? error.message : 'Could not delete collection'
-      )
-    }
   }
 
   const changeCollectionName = (colId: number) => {
@@ -210,22 +134,11 @@ const Sidebar = () => {
   }
 
   const saveCollectionName = (colId: number, val: string) => {
-    const name = val.trim()
-
     updateCollection(colId, (c) => ({
       ...c,
-      collectionName: name || c.collectionName,
+      collectionName: val,
       isEditing: false,
     }))
-
-    if (!name || !token || colId < 0) return
-
-    renameCollectionApi(token, colId, name).catch((error) => {
-      toast.error(
-        error instanceof Error ? error.message : 'Could not rename collection'
-      )
-      reloadCollections()
-    })
   }
 
   const toggleCollection = (colId: number) => {
@@ -249,43 +162,26 @@ const Sidebar = () => {
     }))
   }
 
-  const deleteFolder = async (colId: number, folderId: number) => {
-    const snapshot = collection
+  const deleteFolder = (colId: number, folderId: number) => {
     updateCollection(colId, (c) => ({
       ...c,
       hasFolder: c?.hasFolder.filter((f) => f?.folderId !== folderId),
     }))
-
-    if (!token || folderId < 0) return
-
-    try {
-      await deleteFolderApi(token, folderId)
-    } catch (error) {
-      setCollection(snapshot)
-      toast.error(
-        error instanceof Error ? error.message : 'Could not delete folder'
-      )
-    }
   }
 
-  const addFolder = async (colId: number) => {
-    if (!token || colId < 0) return
-
-    const tempId = -Date.now()
-    const tempReqId = tempId - 1
-
+  const addFolder = (colId: number) => {
     updateCollection(colId, (c) => ({
       ...c,
       hasFolder: [
         ...(c?.hasFolder || []),
         {
           isEditing: false,
-          folderId: tempId,
+          folderId: c?.hasFolder?.length + 1,
           folderName: 'New Folder',
-          isFolderOpen: true,
+          isFolderOpen: false,
           hasRequests: [
             {
-              reqId: tempReqId,
+              reqId: 0,
               isEditing: false,
               reqName: 'New Request',
               method: 'GET',
@@ -295,28 +191,6 @@ const Sidebar = () => {
         },
       ],
     }))
-
-    try {
-      const { folder } = await createFolderApi(token, colId)
-      updateFolders(colId, tempId, (f) => ({
-        ...f,
-        folderId: folder.folderId,
-        folderName: folder.folderName,
-        hasRequests: f.hasRequests.map((request) =>
-          request.reqId === tempReqId
-            ? { ...request, reqId: folder.reqId ?? request.reqId }
-            : request
-        ),
-      }))
-    } catch (error) {
-      updateCollection(colId, (c) => ({
-        ...c,
-        hasFolder: c.hasFolder.filter((f) => f.folderId !== tempId),
-      }))
-      toast.error(
-        error instanceof Error ? error.message : 'Could not create folder'
-      )
-    }
   }
   const changeFolderName = (colId: number, folderId: number) => {
     updateFolders(colId, folderId, (f) => ({
@@ -326,22 +200,11 @@ const Sidebar = () => {
   }
 
   const saveFolderName = (colId: number, folderId: number, val: string) => {
-    const name = val.trim()
-
     updateFolders(colId, folderId, (f) => ({
       ...f,
-      folderName: name || f.folderName,
+      folderName: val,
       isEditing: false,
     }))
-
-    if (!name || !token || folderId < 0) return
-
-    renameFolderApi(token, folderId, name).catch((error) => {
-      toast.error(
-        error instanceof Error ? error.message : 'Could not rename folder'
-      )
-      reloadCollections()
-    })
   }
 
   const toggleFolder = (colId: number, folderId: number) => {
@@ -366,11 +229,7 @@ const Sidebar = () => {
     }))
   }
 
-  const addRequest = async (colId: number, folderId: number) => {
-    if (!token || folderId < 0) return
-
-    const tempReqId = -Date.now()
-
+  const addRequest = (colId: number, folderId: number) => {
     updateFolders(colId, folderId, (f) => ({
       ...f,
       hasRequests: [
@@ -378,64 +237,23 @@ const Sidebar = () => {
         {
           isEditing: false,
           method: 'GET',
-          reqId: tempReqId,
+          reqId: f?.hasRequests?.length + 1,
           reqName: 'New Request',
           url: '',
         },
       ],
     }))
-
-    try {
-      const { request } = await createRequestApi(token, folderId)
-      updateRequest(colId, folderId, tempReqId, (r) => ({
-        ...r,
-        reqId: request.reqId,
-        reqName: request.reqName,
-        method: request.method,
-        url: request.url,
-      }))
-    } catch (error) {
-      updateFolders(colId, folderId, (f) => ({
-        ...f,
-        hasRequests: f.hasRequests.filter((r) => r.reqId !== tempReqId),
-      }))
-      toast.error(
-        error instanceof Error ? error.message : 'Could not create request'
-      )
-    }
   }
 
-  const deleteRequest = async (
+  const deleteRequest = (
     colId: number,
     folderId: number,
     requestId: number
   ) => {
-    const snapshot = collection
     updateFolders(colId, folderId, (f) => ({
       ...f,
       hasRequests: f?.hasRequests?.filter((r) => r?.reqId !== requestId),
     }))
-    setRequestArr((prev) =>
-      prev.filter(
-        (item) =>
-          !(
-            item.colId === colId &&
-            item.folderId === folderId &&
-            item.reqId === requestId
-          )
-      )
-    )
-
-    if (!token || requestId < 0) return
-
-    try {
-      await deleteRequestApi(token, requestId)
-    } catch (error) {
-      setCollection(snapshot)
-      toast.error(
-        error instanceof Error ? error.message : 'Could not delete request'
-      )
-    }
   }
 
   const changeRequestName = (
@@ -455,29 +273,18 @@ const Sidebar = () => {
     requestId: number,
     val: string
   ) => {
-    const name = val.trim()
-
     updateRequest(colId, folderId, requestId, (r) => ({
       ...r,
-      reqName: name || r.reqName,
+      reqName: val,
       isEditing: false,
     }))
     setRequestArr((prev) =>
       prev.map((p) =>
         p?.colId === colId && p?.folderId === folderId && p?.reqId === requestId
-          ? { ...p, reqName: name || p.reqName }
+          ? { ...p, reqName: val }
           : p
       )
     )
-
-    if (!name || !token || requestId < 0) return
-
-    updateRequestApi(token, requestId, { name }).catch((error) => {
-      toast.error(
-        error instanceof Error ? error.message : 'Could not rename request'
-      )
-      reloadCollections()
-    })
   }
 
   const createReqTabArr = (
@@ -500,67 +307,29 @@ const Sidebar = () => {
       return isExist ? prev : [...prev, { colId, folderId, ...request }]
     })
   }
-  const visibleCollections = collection.filter(
-    (item) => (item.organizationId ?? null) === selectedOrg
-  )
-
   return (
-    <div className="w-full bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col lg:h-[100vh] lg:overflow-hidden">
+    <div className="w-full bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col h-[100vh] overflow-hidden">
       {/* Header Section */}
-      <div className="border-b border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 text-base font-semibold text-slate-800">
-          Collections
-        </h2>
+      <div className="p-6 bg-white border-b border-slate-200 shadow-sm">
+        <h2 className="text-2xl font-bold text-slate-800 mb-4">Collections</h2>
         <button
           onClick={createCollection}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 p-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 w-full text-white rounded-lg p-3 font-medium shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
         >
-          <Plus className="h-4 w-4" />
-          New collection
+          <Plus className="w-5 h-5" />
+          Create New Collection
         </button>
-        <button
-          onClick={() => navigate('/organizations/new')}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-        >
-          <Building2 className="h-4 w-4" />
-          Create organization
-        </button>
-
-        {organizations.length > 0 ? (
-          <div className="mt-3">
-            <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Workspace
-            </label>
-            <select
-              value={selectedOrg ?? ''}
-              onChange={(event) => {
-                const value = event.target.value
-                setSelectedOrg(value || null)
-                if (value) sessionStorage.setItem('organizationId', value)
-                else sessionStorage.removeItem('organizationId')
-              }}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
-            >
-              <option value="">My Workspace</option>
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
       </div>
 
       {/* Collections List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        {visibleCollections.map((c, colId) => (
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {collection?.map((c, colId) => (
           <div
             key={colId}
-            className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-shadow duration-200"
+            className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-200"
           >
             {/* Collection Header */}
-            <div className="cursor-pointer select-none flex items-center p-2.5 hover:bg-slate-50 transition-colors duration-150">
+            <div className="cursor-pointer select-none flex items-center p-3 hover:bg-slate-50 transition-colors duration-150">
               <button
                 onClick={() => toggleCollection(c?.id)}
                 className="mr-2 p-1 hover:bg-slate-200 rounded transition-colors"
@@ -575,8 +344,9 @@ const Sidebar = () => {
               {c?.isEditing ? (
                 <input
                   autoFocus
-                  className="border border-blue-300 rounded-lg px-2.5 py-1 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="border border-blue-300 rounded-lg px-3 py-1.5 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   defaultValue={c.collectionName}
+                  onBlur={(e) => saveCollectionName(c?.id, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       saveCollectionName(c?.id, e.currentTarget.value)
@@ -589,7 +359,7 @@ const Sidebar = () => {
                   onClick={() => navigate(`/collection/${c?.id}`)}
                   className="w-full flex justify-between items-center group"
                 >
-                  <p className="flex-1 truncate text-sm font-medium text-slate-700">
+                  <p className="font-semibold text-slate-700 flex-1">
                     {c?.collectionName}
                   </p>
                   <button
@@ -625,7 +395,7 @@ const Sidebar = () => {
                     className="border-b last:border-b-0 border-slate-100"
                   >
                     {/* Folder Header */}
-                    <div className="cursor-pointer flex items-center py-2 px-2.5 pl-7 hover:bg-slate-50 transition-colors duration-150 group">
+                    <div className="cursor-pointer flex items-center py-2.5 px-3 pl-8 hover:bg-slate-50 transition-colors duration-150 group">
                       <button
                         onClick={() => toggleFolder(c?.id, fol?.folderId)}
                         className="mr-2 p-1 hover:bg-slate-200 rounded transition-colors"
@@ -642,8 +412,11 @@ const Sidebar = () => {
                       {fol?.isEditing ? (
                         <input
                           autoFocus
-                          className="border border-blue-300 rounded-lg px-2.5 py-1 w-full text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="border border-blue-300 rounded-lg px-3 py-1 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           defaultValue={fol.folderName}
+                          onBlur={(e) =>
+                            saveFolderName(c?.id, fol?.folderId, e.target.value)
+                          }
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               saveFolderName(
@@ -661,7 +434,7 @@ const Sidebar = () => {
                           }
                           className="w-full flex justify-between items-center"
                         >
-                          <p className="flex-1 truncate text-[13px] font-medium text-slate-600">
+                          <p className="text-sm font-medium text-slate-600 flex-1">
                             {fol?.folderName}
                           </p>
                           <button
@@ -694,12 +467,12 @@ const Sidebar = () => {
                         {fol?.hasRequests?.map((req, reqId) => (
                           <div
                             key={reqId}
-                            className="flex items-center gap-2 py-1.5 px-2.5 pl-12 hover:bg-white border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group"
+                            className="flex items-center gap-3 py-2 px-3 pl-16 hover:bg-white border-b last:border-b-0 border-slate-200 transition-colors duration-150 cursor-pointer group"
                           >
                             <span
                               className={`${
                                 methodColors1[req?.method as RequestMethod]
-                              } font-bold text-[10px] px-1.5 py-0.5 rounded bg-white border border-current min-w-[50px] text-center`}
+                              } font-bold text-xs px-2 py-1 rounded bg-white border border-current min-w-[60px] text-center`}
                             >
                               {req?.method}
                             </span>
@@ -707,8 +480,16 @@ const Sidebar = () => {
                             {req?.isEditing ? (
                               <input
                                 autoFocus
-                                className="border border-blue-300 rounded-lg px-2.5 py-1 w-full text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                                className="border border-blue-300 rounded-lg px-3 py-1 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                                 defaultValue={req?.reqName}
+                                onBlur={(e) =>
+                                  saveRequestName(
+                                    c?.id,
+                                    fol?.folderId,
+                                    req?.reqId,
+                                    e.target.value
+                                  )
+                                }
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
                                     saveRequestName(
@@ -732,7 +513,7 @@ const Sidebar = () => {
                                 onClick={() =>
                                   createReqTabArr(c?.id, fol?.folderId, req)
                                 }
-                                className="flex-1 truncate text-[13px] text-slate-700 transition-colors group-hover:text-blue-600"
+                                className="text-sm text-slate-700 flex-1 truncate group-hover:text-blue-600 transition-colors"
                               >
                                 {req?.reqName}
                               </p>
@@ -757,20 +538,6 @@ const Sidebar = () => {
             ) : null}
           </div>
         ))}
-      </div>
-
-      <div className="border-t border-slate-200 bg-white p-3">
-        <p className="truncate text-sm font-semibold text-slate-700">
-          {user?.name}
-        </p>
-        <p className="truncate text-xs text-slate-500">{user?.email}</p>
-        <button
-          onClick={logout}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-        >
-          <LogOut className="h-4 w-4" />
-          Log out
-        </button>
       </div>
     </div>
   )
