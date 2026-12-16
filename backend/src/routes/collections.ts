@@ -10,6 +10,7 @@ import {
   getCollectionVariablesHandler,
   updateCollectionVariablesHandler,
 } from '../services/collectionVariable.service.js'
+import { createRunHandler, getRunsHandler } from '../services/run.service.js'
 
 const router = Router()
 
@@ -18,6 +19,8 @@ router.get('/', getCollectionsHandler)
 router.post('/', createCollectionHandler)
 router.get('/:collectionId/variables', getCollectionVariablesHandler)
 router.put('/:collectionId/variables', updateCollectionVariablesHandler)
+router.post('/:collectionId/runs', createRunHandler)
+router.get('/:collectionId/runs', getRunsHandler)
 router.patch('/:collectionId', renameCollectionHandler)
 router.delete('/:collectionId', deleteCollectionHandler)
 

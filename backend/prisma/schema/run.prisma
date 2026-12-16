@@ -1,0 +1,34 @@
+model CollectionRun {
+  id           Int                  @id @default(autoincrement())
+  collectionId Int
+  collection   Collection           @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  total        Int
+  passed       Int
+  failed       Int
+  durationMs   Int
+  createdAt    DateTime             @default(now())
+  results      CollectionRunResult[]
+
+  @@index([collectionId, createdAt])
+}
+
+model CollectionRunResult {
+  id               Int           @id @default(autoincrement())
+  runId            Int
+  run              CollectionRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  requestId        Int?
+  request          Request?      @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  requestName      String
+  method           String
+  url              String
+  statusCode       Int?
+  durationMs       Int
+  passed           Boolean
+  error            String?
+  assertionResults Json?
+  createdAt        DateTime      @default(now())
+
+  @@index([runId])
+}

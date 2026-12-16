@@ -69,6 +69,8 @@ export const getCollectionsHandler = asyncHandler(async (req, res) => {
         method: request.method,
         url: request.url,
         body: request.body ?? '',
+        bodyMode: request.bodyMode,
+        assertions: request.assertions ?? [],
         headers: request.items
           .filter((item) => item.scope === KeyValueScope.HEADER)
           .map(({ key, value, enabled }) => ({ key, value, enabled })),

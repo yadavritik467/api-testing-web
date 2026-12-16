@@ -8,6 +8,7 @@ model Collection {
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   folders   Folder[]
   variables CollectionVariable[]
+  runs      CollectionRun[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
