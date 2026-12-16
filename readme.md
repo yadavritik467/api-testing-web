@@ -24,6 +24,10 @@ A full-stack, Docker-first API testing workspace. Create organizations, group re
 - **Request builder** — `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, with params, headers, raw JSON body, form-data fields, and file uploads.
 - **Per-collection variables** — global headers and environment variables are stored per collection; edits appear instantly and are persisted to PostgreSQL with a short debounce.
 - **Response viewer** — status, elapsed time, and a scrollable JSON response panel.
+- **Collection runner** — run every request in a collection in order, evaluate assertions, and save the run history.
+- **Assertions** — status code, JSON path, and response-time checks with pass/fail details.
+- **Request chaining** — extract values from responses by JSON path into collection environments and use them as `{{variable}}` in later requests.
+- **Run history** — persisted summaries and per-request results for the last 20 runs.
 - **Backend health gate** — checks the API on load with a 5-second timeout and shows a retry modal when the server or Dev Tunnel is unavailable.
 - **Reusable backend error handling** — `asyncHandler`, `HttpError`, centralized error middleware, and Prisma error-to-HTTP mapping.
 - **Rate limiting** — 300 requests / 15 min per IP for `/api`, and 10 requests / 15 min for login/signup.
@@ -224,11 +228,13 @@ Responses use a consistent envelope:
 | `DELETE` | `/api/v1/collections/:id` | Delete collection (cascade) |
 | `GET` | `/api/v1/collections/:id/variables` | Headers + environments |
 | `PUT` | `/api/v1/collections/:id/variables` | Replace headers + environments |
+| `POST` | `/api/v1/collections/:id/runs` | Save a collection run + results |
+| `GET` | `/api/v1/collections/:id/runs` | Run history (latest 20) |
 | `POST` | `/api/v1/folders` | Create folder |
 | `PATCH` | `/api/v1/folders/:id` | Rename folder |
 | `DELETE` | `/api/v1/folders/:id` | Delete folder (cascade) |
 | `POST` | `/api/v1/requests` | Create request |
-| `PATCH` | `/api/v1/requests/:id` | Update name/method/URL |
+| `PATCH` | `/api/v1/requests/:id` | Update name/method/URL/body/items/assertions/extractors |
 | `DELETE` | `/api/v1/requests/:id` | Delete request |
 | `GET` | `/api/v1/environments` | Seeded environments |
 
@@ -259,7 +265,8 @@ api-testing-web/
 │       ├── context/         # auth + request builder state
 │       ├── hooks/           # collection variables sync
 │       ├── layouts/         # sidebar, auth layout, app shell
-│       ├── pages/           # login, signup, requests, collections
+│       ├── pages/           # login, signup, requests, collection runner
+│       ├── types/           # runner assertion/extractor types
 │       └── ui/              # reusable form primitives
 └── docker-compose.yml
 ```
@@ -271,6 +278,8 @@ api-testing-web/
 - **Token versioning:** logout increments `User.tokenVersion`; the auth middleware rejects any token with an older version.
 - **Proactive refresh:** the frontend schedules a refresh 15 minutes before expiry and clears the session immediately when a token is expired or rejected.
 - **Optimistic UI:** collections, folders, requests, and collection variables update locally first, then sync to the API; failed writes roll back or reload.
+- **Request persistence:** method, URL, body, body mode, headers, params, form-data, assertions, and extractors are saved per request with a debounced PATCH.
+- **Runner execution:** assertions and extraction run in the browser (no server-side SSRF surface); run summaries/results are persisted through the API.
 - **Workspace scoping:** `sessionStorage` stores the selected organization. `My Workspace` clears it and loads only personal collections.
 - **Cascade deletes:** enforced with Prisma/PostgreSQL foreign keys.
 - **Error handling:** services throw `HttpError`; `asyncHandler` forwards failures to one error middleware. Prisma error codes map to safe HTTP responses.
@@ -290,6 +299,22 @@ Automated test suites are not included yet — see the roadmap.
 
 ---
 
+## Collection Runner & Request Chaining
+
+1. Open a request and configure assertions/extractors in the **Assertions** tab.
+2. Hover a collection in the sidebar and click the **Play** icon.
+3. The runner executes requests in order, resolves `{{variable}}` placeholders from enabled collection environments, evaluates assertions, and saves the run.
+4. Extracted response values are written back to collection environments and can be used by later requests.
+5. Results and the last 20 runs are stored in PostgreSQL and shown on the runner page.
+
+Assertion examples:
+
+- Status equals `200`
+- JSON path `data.user.id` exists
+- Response time less than `500` ms
+
+---
+
 ## Current Limitations & Roadmap
 
 Known limitations:
@@ -302,13 +327,21 @@ Known limitations:
 - The dev setup uses `prisma db push`; production deployments should use Prisma migrations.
 - Requests are executed from the browser, so browser CORS rules apply.
 
-Roadmap:
+Roadmap: see [docs/ROADMAP.md](docs/ROADMAP.md).
+
+Shipped in the current branch:
 
 - Collection runner with status/JSON-path/response-time assertions and run history.
+- Request chaining via response extractors and collection environment variables.
+- Per-request persistence for method, URL, body, headers, params, form data, assertions, and extractors.
+
+Planned next:
+
 - Postman collection import/export.
+- AI test generator and failure explainer.
 - Scheduled runs and webhook notifications.
-- Backend and frontend test suites with CI coverage.
-- Redis-backed rate limiting and audit logs for organizations.
+- Backend/frontend/E2E test suites (to be added last).
+- Redis-backed rate limiting and organization audit logs.
 
 ---
 
