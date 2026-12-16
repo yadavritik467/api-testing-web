@@ -32,8 +32,10 @@ const toResultRow = (
   }
 
   const assertionResults = toJson(input.assertionResults)
+  const extracted = toJson(input.extracted)
 
   if (assertionResults !== undefined) row.assertionResults = assertionResults
+  if (extracted !== undefined) row.extracted = extracted
 
   return row
 }
