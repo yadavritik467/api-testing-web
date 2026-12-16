@@ -11,7 +11,7 @@ A full-stack, Docker-first API testing workspace. Create organizations, group re
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-> **No hosted demo — Docker only.** The frontend needs the REST API and PostgreSQL to work, so a static frontend deployment would be broken. Automatic GitHub Pages deployment is disabled; clone the repository and run it locally with one command.
+> **Frontend on GitHub Pages, API via local Docker + Dev Tunnel.** The deployed frontend is at https://yadavritik467.github.io/api-testing-web/ and talks to the backend at https://5pvg3xhk-4500.inc1.devtunnels.ms. Start the backend with Docker and keep the tunnel active. If the API cannot be reached within 5 seconds, the app shows a **“Backend server is off”** modal with a retry button.
 
 ---
 
@@ -24,6 +24,7 @@ A full-stack, Docker-first API testing workspace. Create organizations, group re
 - **Request builder** — `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, with params, headers, raw JSON body, form-data fields, and file uploads.
 - **Per-collection variables** — global headers and environment variables are stored per collection; edits appear instantly and are persisted to PostgreSQL with a short debounce.
 - **Response viewer** — status, elapsed time, and a scrollable JSON response panel.
+- **Backend health gate** — checks the API on load with a 5-second timeout and shows a retry modal when the server or Dev Tunnel is unavailable.
 - **Reusable backend error handling** — `asyncHandler`, `HttpError`, centralized error middleware, and Prisma error-to-HTTP mapping.
 - **Rate limiting** — 300 requests / 15 min per IP for `/api`, and 10 requests / 15 min for login/signup.
 - **Docker-first workflow** — `docker compose up --build` installs dependencies, generates the Prisma client, pushes the schema, seeds demo data, and starts both apps.
@@ -66,6 +67,22 @@ Services:
 | Frontend  | http://localhost:5174      |
 | Backend   | http://localhost:4500      |
 | Postgres  | `localhost:5432`           |
+
+### Deployed Frontend
+
+| Item                    | URL                                                  |
+| ----------------------- | ---------------------------------------------------- |
+| Frontend (GitHub Pages) | https://yadavritik467.github.io/api-testing-web/     |
+| Backend (Dev Tunnel)    | https://5pvg3xhk-4500.inc1.devtunnels.ms             |
+
+The Pages build points to the Dev Tunnel backend. Run the backend locally, expose port `4500` with Dev Tunnel, and keep the tunnel active.
+
+If the tunnel URL changes, update:
+
+- `frontend/src/environments/environments.ts`
+- `VITE_API_URL` in `.github/workflows/frontend-deployment.yml`
+
+The backend CORS allowlist already includes `https://yadavritik467.github.io`.
 
 ### Demo Account
 
@@ -277,7 +294,8 @@ Automated test suites are not included yet — see the roadmap.
 
 Known limitations:
 
-- No hosted demo; this is intentionally a local Docker project.
+- The backend is not hosted; the GitHub Pages frontend depends on a running local backend exposed through the Dev Tunnel.
+- The Dev Tunnel URL is configured in the frontend build; update it if the tunnel URL changes.
 - No automated unit/integration/E2E tests yet.
 - The auth token is stored in `localStorage` in this dev build; a production version should use httpOnly cookies with CSRF protection.
 - Rate limiting is in-memory (single backend instance).
