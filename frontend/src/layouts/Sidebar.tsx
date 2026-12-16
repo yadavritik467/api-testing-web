@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Folder,
   LogOut,
+  Play,
   Plus,
   Trash,
 } from 'lucide-react'
@@ -25,8 +26,15 @@ import {
 import { listOrganizations, type Organization } from '../api/organizations'
 import { useAuth } from '../context/Auth'
 import { useCollection } from '../context/Collection'
+import type { RequestAssertion } from '../types/runner'
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export interface RequestItem {
+  type?: 'text' | 'file'
+  key: string
+  value: string
+  enabled: boolean
+}
 export interface Request {
   colId?: number
   folderId?: number
@@ -35,6 +43,12 @@ export interface Request {
   isEditing: boolean
   method: RequestMethod
   url: string
+  body?: string
+  bodyMode?: 'raw' | 'formData'
+  headers?: RequestItem[]
+  params?: RequestItem[]
+  formData?: RequestItem[]
+  assertions?: RequestAssertion[]
 }
 export interface Folder {
   folderId: number
@@ -592,6 +606,16 @@ const Sidebar = () => {
                   <p className="flex-1 truncate text-sm font-medium text-slate-700">
                     {c?.collectionName}
                   </p>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      navigate(`/collection/${c?.id}/runner`)
+                    }}
+                    title="Run collection"
+                    className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-blue-100 rounded-lg transition-all duration-150"
+                  >
+                    <Play className="text-green-600 w-4 h-4" />
+                  </button>
                   <button
                     onClick={(e) => {
                       e.stopPropagation()

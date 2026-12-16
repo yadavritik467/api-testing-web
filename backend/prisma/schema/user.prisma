@@ -6,6 +6,7 @@ model User {
   password    String
   tokenVersion Int         @default(0)
   collections Collection[]
+  runs        CollectionRun[]
   ownedOrganizations Organization[] @relation("OrganizationOwner")
   memberships OrganizationMember[]
   createdAt   DateTime     @default(now())
