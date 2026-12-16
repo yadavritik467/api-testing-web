@@ -1,6 +1,26 @@
 import axios from 'axios'
 import { apiBaseUrl } from '../environments/environments'
 import type { Collection, RequestMethod } from '../layouts/Sidebar'
+import type { RequestAssertion } from '../types/runner'
+
+interface RequestItemPayload {
+  key: string
+  value: string
+  enabled: boolean
+  type?: 'text' | 'file'
+}
+
+interface UpdateRequestPayload {
+  name?: string
+  method?: RequestMethod
+  url?: string
+  body?: string
+  bodyMode?: 'raw' | 'formData'
+  headers?: RequestItemPayload[]
+  params?: RequestItemPayload[]
+  formData?: RequestItemPayload[]
+  assertions?: RequestAssertion[]
+}
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 
@@ -116,7 +136,7 @@ export const createRequest = (token: string, folderId: number) =>
 export const updateRequest = (
   token: string,
   requestId: number,
-  body: { name?: string; method?: RequestMethod; url?: string }
+  body: UpdateRequestPayload
 ) =>
   request<{ request: RequestResult }>(
     token,

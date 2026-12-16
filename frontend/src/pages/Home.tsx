@@ -1,8 +1,11 @@
 import Editor from '@monaco-editor/react'
 import { Plus, Send, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Resizable } from 'react-resizable'
 import { useSearchParams } from 'react-router-dom'
+import { toast } from 'react-toastify'
+import { updateRequest as updateRequestApi } from '../api/collections'
+import { useAuth } from '../context/Auth'
 import { KeyValueItem, useCollection } from '../context/Collection'
 import { useCollectionVariables } from '../hooks/useCollectionVariables'
 import {
@@ -11,6 +14,7 @@ import {
   methodColors1,
   RequestMethod,
 } from '../layouts/Sidebar'
+import type { RequestAssertion } from '../types/runner'
 
 const Home = () => {
   useCollectionVariables()
@@ -29,6 +33,7 @@ const Home = () => {
     showResponse,
     bodyMode,
     requestArr,
+    collection,
     environments,
 
     // states update func
@@ -73,6 +78,222 @@ const Home = () => {
     PUT: 'bg-blue-500 hover:bg-blue-600',
     PATCH: 'bg-purple-500 hover:bg-purple-600',
     DELETE: 'bg-red-500 hover:bg-red-600',
+  }
+
+  const { token } = useAuth()
+  const [assertions, setAssertions] = useState<RequestAssertion[]>([])
+  const hydratedKeyRef = useRef('')
+  const lastSavedRef = useRef('')
+  const skipSaveRef = useRef(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSaveRef = useRef<{
+    requestId: number
+    payload: Parameters<typeof updateRequestApi>[2]
+    snapshot: string
+  } | null>(null)
+  const tokenRef = useRef<string | null>(null)
+  tokenRef.current = token
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+
+      const pending = pendingSaveRef.current
+      pendingSaveRef.current = null
+
+      if (pending) {
+        const currentToken = tokenRef.current
+        if (currentToken) {
+          void updateRequestApi(
+            currentToken,
+            pending.requestId,
+            pending.payload
+          ).catch(() => undefined)
+        }
+      }
+    }
+  }, [RequestID])
+
+  const currentRequest = collection
+    .find((item) => item.id === CollectionId)
+    ?.hasFolder.find((folder) => folder.folderId === FolderID)
+    ?.hasRequests.find((request) => request.reqId === RequestID)
+
+  const serializeItems = (
+    items: Array<{
+      key: string
+      value: string | File
+      enabled: boolean
+      type?: 'text' | 'file'
+    }>
+  ) =>
+    items.map((item) => ({
+      key: item.key,
+      value: typeof item.value === 'string' ? item.value : item.value.name,
+      enabled: item.enabled,
+      ...('type' in item && item.type ? { type: item.type } : {}),
+    }))
+
+  useEffect(() => {
+    if (!currentRequest) return
+
+    const key = `${CollectionId}:${FolderID}:${RequestID}`
+    if (hydratedKeyRef.current === key) return
+    hydratedKeyRef.current = key
+
+    const loadedHeaders = currentRequest.headers?.length
+      ? currentRequest.headers
+      : [{ key: '', value: '', enabled: false }]
+    const loadedParams = currentRequest.params?.length
+      ? currentRequest.params
+      : [{ key: '', value: '', enabled: false }]
+    const loadedFormData = currentRequest.formData?.length
+      ? currentRequest.formData
+      : [{ type: 'text' as const, key: '', value: '', enabled: false }]
+    const loadedBody = currentRequest.body ?? ''
+    const loadedBodyMode =
+      currentRequest.bodyMode === 'formData' ? 'formData' : 'raw'
+    const loadedAssertions = currentRequest.assertions ?? []
+
+    setMethod(currentRequest.method)
+    setBaseUrl(currentRequest.url ?? '')
+    setHeaders(loadedHeaders)
+    setParams(loadedParams)
+    setFormData(loadedFormData)
+    setBody(loadedBody)
+    setBodyMode(loadedBodyMode)
+    setAssertions(loadedAssertions)
+
+    lastSavedRef.current = JSON.stringify({
+      method: currentRequest.method,
+      url: currentRequest.url ?? '',
+      body: loadedBody,
+      bodyMode: loadedBodyMode,
+      headers: serializeItems(loadedHeaders),
+      params: serializeItems(loadedParams),
+      formData: serializeItems(loadedFormData),
+      assertions: loadedAssertions,
+    })
+    skipSaveRef.current = true
+  }, [currentRequest, CollectionId, FolderID, RequestID])
+
+  useEffect(() => {
+    if (!token || !Number.isInteger(RequestID) || RequestID < 0) return
+    const key = `${CollectionId}:${FolderID}:${RequestID}`
+    if (hydratedKeyRef.current !== key) return
+
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false
+      return
+    }
+
+    const payload = {
+      method: method as RequestMethod,
+      url: baseUrl,
+      body,
+      bodyMode,
+      headers: serializeItems(headers),
+      params: serializeItems(params),
+      formData: serializeItems(formData),
+      assertions,
+    }
+    const snapshot = JSON.stringify(payload)
+
+    if (snapshot === lastSavedRef.current) {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+      pendingSaveRef.current = null
+      return
+    }
+
+    setCollection((cols) =>
+      cols.map((collectionItem) =>
+        collectionItem.id === CollectionId
+          ? {
+              ...collectionItem,
+              hasFolder: collectionItem.hasFolder.map((folder) =>
+                folder.folderId === FolderID
+                  ? {
+                      ...folder,
+                      hasRequests: folder.hasRequests.map((request) =>
+                        request.reqId === RequestID
+                          ? {
+                              ...request,
+                              method: method as RequestMethod,
+                              url: baseUrl,
+                              body,
+                              bodyMode,
+                              headers: payload.headers,
+                              params: payload.params,
+                              formData: payload.formData,
+                              assertions,
+                            }
+                          : request
+                      ),
+                    }
+                  : folder
+              ),
+            }
+          : collectionItem
+      )
+    )
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+    }
+
+    pendingSaveRef.current = { requestId: RequestID, payload, snapshot }
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null
+      const pending = pendingSaveRef.current
+      pendingSaveRef.current = null
+
+      if (!pending) return
+
+      updateRequestApi(token, pending.requestId, pending.payload)
+        .then(() => {
+          lastSavedRef.current = pending.snapshot
+        })
+        .catch(() => toast.error('Could not save request changes'))
+    }, 400)
+  }, [
+    method,
+    baseUrl,
+    body,
+    bodyMode,
+    headers,
+    params,
+    formData,
+    assertions,
+    CollectionId,
+    FolderID,
+    RequestID,
+    token,
+  ])
+
+  const addAssertion = () => {
+    setAssertions((prev) => [
+      ...prev,
+      { type: 'status', operator: 'eq', expected: '200' },
+    ])
+  }
+
+  const updateAssertion = (
+    index: number,
+    patch: Partial<RequestAssertion>
+  ) => {
+    setAssertions((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, ...patch } : item))
+    )
+  }
+
+  const removeAssertion = (index: number) => {
+    setAssertions((prev) => prev.filter((_, i) => i !== index))
   }
 
   // parmas logic
@@ -478,7 +699,7 @@ const Home = () => {
           {/* Tabs */}
           <div className="border-b border-gray-200 mb-3">
             <div className="flex flex-wrap gap-2 md:gap-0">
-              {['params', 'headers', 'body'].map((tab) => (
+              {['params', 'headers', 'body', 'assertions'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -797,6 +1018,109 @@ const Home = () => {
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'assertions' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-gray-600">
+                      Assertions
+                    </p>
+                    <button
+                      onClick={addAssertion}
+                      className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add assertion
+                    </button>
+                  </div>
+                  {assertions.length === 0 ? (
+                    <p className="text-xs text-gray-400">
+                      No assertions. Requests pass when the response has a
+                      2xx/3xx status.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {assertions.map((assertion, index) => (
+                        <div
+                          key={index}
+                          className="flex flex-wrap items-center gap-2"
+                        >
+                          <select
+                            value={assertion.type}
+                            onChange={(event) =>
+                              updateAssertion(index, {
+                                type: event.target
+                                  .value as RequestAssertion['type'],
+                              })
+                            }
+                            className="rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                          >
+                            <option value="status">Status</option>
+                            <option value="jsonPath">JSON path</option>
+                            <option value="responseTime">Response time</option>
+                          </select>
+                          <select
+                            value={assertion.operator}
+                            onChange={(event) =>
+                              updateAssertion(index, {
+                                operator: event.target
+                                  .value as RequestAssertion['operator'],
+                              })
+                            }
+                            className="rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                          >
+                            <option value="eq">equals</option>
+                            <option value="neq">not equals</option>
+                            <option value="lt">less than</option>
+                            <option value="gt">greater than</option>
+                            <option value="contains">contains</option>
+                            <option value="exists">exists</option>
+                          </select>
+                          {assertion.type === 'jsonPath' && (
+                            <input
+                              value={assertion.path ?? ''}
+                              onChange={(event) =>
+                                updateAssertion(index, {
+                                  path: event.target.value,
+                                })
+                              }
+                              placeholder="data.user.id"
+                              className="min-w-[140px] flex-1 rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                            />
+                          )}
+                          {assertion.operator !== 'exists' && (
+                            <input
+                              value={String(assertion.expected ?? '')}
+                              onChange={(event) =>
+                                updateAssertion(index, {
+                                  expected: event.target.value,
+                                })
+                              }
+                              placeholder={
+                                assertion.type === 'status'
+                                  ? '200'
+                                  : assertion.type === 'responseTime'
+                                    ? '500'
+                                    : 'value'
+                              }
+                              className="w-28 rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                            />
+                          )}
+                          <button
+                            onClick={() => removeAssertion(index)}
+                            className="p-1 text-gray-400 hover:text-red-600"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
               </div>
             )}
           </div>
