@@ -14,7 +14,7 @@ import {
   methodColors1,
   RequestMethod,
 } from '../layouts/Sidebar'
-import type { RequestAssertion } from '../types/runner'
+import type { RequestAssertion, RequestExtractor } from '../types/runner'
 
 const Home = () => {
   useCollectionVariables()
@@ -82,6 +82,7 @@ const Home = () => {
 
   const { token } = useAuth()
   const [assertions, setAssertions] = useState<RequestAssertion[]>([])
+  const [extractors, setExtractors] = useState<RequestExtractor[]>([])
   const hydratedKeyRef = useRef('')
   const lastSavedRef = useRef('')
   const skipSaveRef = useRef(false)
@@ -157,6 +158,7 @@ const Home = () => {
     const loadedBodyMode =
       currentRequest.bodyMode === 'formData' ? 'formData' : 'raw'
     const loadedAssertions = currentRequest.assertions ?? []
+    const loadedExtractors = currentRequest.extractors ?? []
 
     setMethod(currentRequest.method)
     setBaseUrl(currentRequest.url ?? '')
@@ -166,6 +168,7 @@ const Home = () => {
     setBody(loadedBody)
     setBodyMode(loadedBodyMode)
     setAssertions(loadedAssertions)
+    setExtractors(loadedExtractors)
 
     lastSavedRef.current = JSON.stringify({
       method: currentRequest.method,
@@ -176,6 +179,7 @@ const Home = () => {
       params: serializeItems(loadedParams),
       formData: serializeItems(loadedFormData),
       assertions: loadedAssertions,
+      extractors: loadedExtractors,
     })
     skipSaveRef.current = true
   }, [currentRequest, CollectionId, FolderID, RequestID])
@@ -199,6 +203,7 @@ const Home = () => {
       params: serializeItems(params),
       formData: serializeItems(formData),
       assertions,
+      extractors,
     }
     const snapshot = JSON.stringify(payload)
 
@@ -232,6 +237,7 @@ const Home = () => {
                               params: payload.params,
                               formData: payload.formData,
                               assertions,
+                              extractors,
                             }
                           : request
                       ),
@@ -270,6 +276,7 @@ const Home = () => {
     params,
     formData,
     assertions,
+    extractors,
     CollectionId,
     FolderID,
     RequestID,
@@ -294,6 +301,23 @@ const Home = () => {
 
   const removeAssertion = (index: number) => {
     setAssertions((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const addExtractor = () => {
+    setExtractors((prev) => [...prev, { name: '', path: '' }])
+  }
+
+  const updateExtractor = (
+    index: number,
+    patch: Partial<RequestExtractor>
+  ) => {
+    setExtractors((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, ...patch } : item))
+    )
+  }
+
+  const removeExtractor = (index: number) => {
+    setExtractors((prev) => prev.filter((_, i) => i !== index))
   }
 
   // parmas logic
@@ -1121,6 +1145,63 @@ const Home = () => {
                   )}
                 </div>
 
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-gray-600">
+                      Extract variables from response
+                    </p>
+                    <button
+                      onClick={addExtractor}
+                      className="text-blue-600 hover:text-blue-700 font-medium text-xs flex items-center gap-1"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add extractor
+                    </button>
+                  </div>
+                  <p className="mb-2 text-[11px] text-gray-400">
+                    Extracted values are saved to collection environments and
+                    can be used in later requests as {'{{variable}}'}.
+                  </p>
+                  {extractors.length === 0 ? (
+                    <p className="text-xs text-gray-400">No extractors.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {extractors.map((extractor, index) => (
+                        <div
+                          key={index}
+                          className="flex flex-wrap items-center gap-2"
+                        >
+                          <input
+                            value={extractor.name}
+                            onChange={(event) =>
+                              updateExtractor(index, {
+                                name: event.target.value,
+                              })
+                            }
+                            placeholder="variable name"
+                            className="w-36 rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                          />
+                          <input
+                            value={extractor.path}
+                            onChange={(event) =>
+                              updateExtractor(index, {
+                                path: event.target.value,
+                              })
+                            }
+                            placeholder="data.token"
+                            className="min-w-[140px] flex-1 rounded border border-gray-300 px-2 py-1.5 text-[13px]"
+                          />
+                          <button
+                            onClick={() => removeExtractor(index)}
+                            className="p-1 text-gray-400 hover:text-red-600"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

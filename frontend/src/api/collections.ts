@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { apiBaseUrl } from '../environments/environments'
 import type { Collection, RequestMethod } from '../layouts/Sidebar'
-import type { RequestAssertion } from '../types/runner'
+import type { RequestAssertion, RequestExtractor } from '../types/runner'
 
 interface RequestItemPayload {
   key: string
@@ -20,6 +20,7 @@ interface UpdateRequestPayload {
   params?: RequestItemPayload[]
   formData?: RequestItemPayload[]
   assertions?: RequestAssertion[]
+  extractors?: RequestExtractor[]
 }
 
 type Method = 'get' | 'post' | 'patch' | 'delete'

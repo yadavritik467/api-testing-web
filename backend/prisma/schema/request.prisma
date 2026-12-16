@@ -6,6 +6,7 @@ model Request {
   body       String?
   bodyMode   String     @default("raw")
   assertions Json?
+  extractors Json?
   folderId   Int
   folder     Folder     @relation(fields: [folderId], references: [id], onDelete: Cascade)
   items      KeyValue[]

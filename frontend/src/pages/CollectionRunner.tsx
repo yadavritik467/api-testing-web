@@ -4,8 +4,13 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { listCollections } from '../api/collections'
+import {
+  getCollectionVariables,
+  updateCollectionVariables,
+} from '../api/collectionVariables'
 import { createRun, listRuns } from '../api/runs'
 import { useAuth } from '../context/Auth'
+import type { KeyValueItem } from '../context/Collection'
 import {
   methodColors1,
   type Collection,
@@ -151,6 +156,8 @@ const CollectionRunner = () => {
   const { token } = useAuth()
 
   const [collection, setCollection] = useState<Collection | null>(null)
+  const [globalHeaders, setGlobalHeaders] = useState<KeyValueItem[]>([])
+  const [environments, setEnvironments] = useState<KeyValueItem[]>([])
   const [runs, setRuns] = useState<CollectionRun[]>([])
   const [currentRun, setCurrentRun] = useState<CollectionRun | null>(null)
   const [loading, setLoading] = useState(true)
@@ -169,11 +176,14 @@ const CollectionRunner = () => {
 
     Promise.all([
       listCollections(token, organizationId),
+      getCollectionVariables(token, id),
       listRuns(token, id),
     ])
-      .then(([collections, history]) => {
+      .then(([collections, variables, history]) => {
         if (!active) return
         setCollection(collections.find((item) => item.id === id) ?? null)
+        setGlobalHeaders(variables.headers)
+        setEnvironments(variables.environments)
         setRuns(history)
         setCurrentRun(history[0] ?? null)
       })
@@ -203,18 +213,34 @@ const CollectionRunner = () => {
 
     setRunning(true)
     const startedAt = performance.now()
+    const envValues: Record<string, string> = {}
+    let updatedEnvs = [...environments]
+
+    environments
+      .filter((env) => env.enabled && env.key.trim())
+      .forEach((env) => {
+        envValues[env.key.trim()] = String(env.value)
+      })
+
+    const resolveVars = (input: string) =>
+      input.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, key: string) =>
+        envValues[key] !== undefined ? envValues[key] : `{{${key}}}`
+      )
+
     const results: RunResultPayload[] = []
 
     for (const request of requests) {
       const requestStarted = performance.now()
 
       try {
-        const url = request.url ?? ''
+        const url = resolveVars(request.url ?? '')
         const requestHeaders: Record<string, string> = {}
 
-        for (const header of request.headers ?? []) {
+        for (const header of [...globalHeaders, ...(request.headers ?? [])]) {
           if (header.enabled && header.key.trim()) {
-            requestHeaders[header.key.trim()] = String(header.value)
+            requestHeaders[header.key.trim()] = resolveVars(
+              String(header.value)
+            )
           }
         }
 
@@ -226,7 +252,7 @@ const CollectionRunner = () => {
         if (activeParams.length) {
           const query = new URLSearchParams()
           activeParams.forEach((param) =>
-            query.append(param.key.trim(), String(param.value))
+            query.append(param.key.trim(), resolveVars(String(param.value)))
           )
           finalUrl += `${finalUrl.includes('?') ? '&' : '?'}${query.toString()}`
         }
@@ -241,14 +267,15 @@ const CollectionRunner = () => {
           ;(request.formData ?? [])
             .filter((item) => item.enabled && item.key.trim())
             .forEach((item) =>
-              form.append(item.key.trim(), String(item.value))
+              form.append(item.key.trim(), resolveVars(String(item.value)))
             )
           data = form
         } else if (request.body && request.body.trim()) {
+          const resolvedBody = resolveVars(request.body)
           try {
-            data = JSON.parse(request.body)
+            data = JSON.parse(resolvedBody)
           } catch {
-            data = request.body
+            data = resolvedBody
           }
         }
 
@@ -271,6 +298,38 @@ const CollectionRunner = () => {
           )
         )
 
+        const extracted: Record<string, string> = {}
+
+        for (const extractor of request.extractors ?? []) {
+          const name = extractor.name?.trim()
+          const path = extractor.path?.trim()
+          if (!name || !path) continue
+
+          const value = getByPath(response.data, path)
+          if (value === undefined || value === null) continue
+
+          const stringValue =
+            typeof value === 'object' ? JSON.stringify(value) : String(value)
+          extracted[name] = stringValue
+          envValues[name] = stringValue
+
+          const existingIndex = updatedEnvs.findIndex(
+            (env) => env.key === name
+          )
+          if (existingIndex >= 0) {
+            updatedEnvs = updatedEnvs.map((env, index) =>
+              index === existingIndex
+                ? { ...env, value: stringValue, enabled: true }
+                : env
+            )
+          } else {
+            updatedEnvs = [
+              ...updatedEnvs,
+              { key: name, value: stringValue, enabled: true },
+            ]
+          }
+        }
+
         const passed = assertionResults.length
           ? assertionResults.every((item) => item.passed)
           : response.status >= 200 && response.status < 400
@@ -284,18 +343,31 @@ const CollectionRunner = () => {
           durationMs,
           passed,
           assertionResults,
+          ...(Object.keys(extracted).length ? { extracted } : {}),
         })
       } catch (error) {
         results.push({
           requestId: request.reqId,
           requestName: request.reqName,
           method: request.method,
-          url: request.url ?? '',
+          url: resolveVars(request.url ?? ''),
           statusCode: null,
           durationMs: Math.round(performance.now() - requestStarted),
           passed: false,
           error: error instanceof Error ? error.message : 'Request failed',
         })
+      }
+    }
+
+    if (JSON.stringify(updatedEnvs) !== JSON.stringify(environments)) {
+      try {
+        await updateCollectionVariables(token, id, {
+          headers: globalHeaders,
+          environments: updatedEnvs,
+        })
+        setEnvironments(updatedEnvs)
+      } catch {
+        toast.error('Could not save extracted variables')
       }
     }
 
@@ -440,6 +512,16 @@ const CollectionRunner = () => {
                         {assertion.message}
                       </p>
                     ))}
+
+                    {result.extracted &&
+                      Object.keys(result.extracted).length > 0 && (
+                        <p className="mt-1 text-xs text-blue-600">
+                          Extracted:{' '}
+                          {Object.entries(result.extracted)
+                            .map(([key, value]) => `${key}=${value}`)
+                            .join(', ')}
+                        </p>
+                      )}
                   </div>
                 ))}
               </div>

@@ -51,6 +51,21 @@ const sanitizeAssertions = (value: unknown) => {
   })
 }
 
+const sanitizeExtractors = (value: unknown) => {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .slice(0, 50)
+    .map((item) => {
+      const extractor = (item ?? {}) as Record<string, unknown>
+      return {
+        name: String(extractor.name ?? '').trim(),
+        path: String(extractor.path ?? '').trim(),
+      }
+    })
+    .filter((extractor) => extractor.name && extractor.path)
+}
+
 const requestResponse = (request: {
   id: number
   name: string
@@ -59,6 +74,7 @@ const requestResponse = (request: {
   body: string | null
   bodyMode: string
   assertions: Prisma.JsonValue | null
+  extractors: Prisma.JsonValue | null
 }) => ({
   reqId: request.id,
   reqName: request.name,
@@ -67,6 +83,7 @@ const requestResponse = (request: {
   body: request.body ?? '',
   bodyMode: request.bodyMode,
   assertions: request.assertions ?? [],
+  extractors: request.extractors ?? [],
 })
 
 export const createRequestHandler = asyncHandler(async (req, res) => {
@@ -117,6 +134,12 @@ export const updateRequestHandler = asyncHandler(async (req, res) => {
   if (Array.isArray(req.body?.assertions)) {
     data.assertions = sanitizeAssertions(
       req.body.assertions
+    ) as Prisma.InputJsonValue
+  }
+
+  if (Array.isArray(req.body?.extractors)) {
+    data.extractors = sanitizeExtractors(
+      req.body.extractors
     ) as Prisma.InputJsonValue
   }
 

@@ -28,6 +28,7 @@ model CollectionRunResult {
   passed           Boolean
   error            String?
   assertionResults Json?
+  extracted        Json?
   createdAt        DateTime      @default(now())
 
   @@index([runId])
