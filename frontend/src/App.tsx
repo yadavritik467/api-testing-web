@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
 import './index.css'
 import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards'
+import BackendHealthGate from './components/BackendHealthGate'
 import ErrorBoundary from './components/ErrorBoundary'
 import AppLayout from './layouts/AppLayout'
 import Loader from './ui/Loader'
@@ -22,6 +23,7 @@ const PageLoader = () => (
 const App = () => {
   return (
     <ErrorBoundary>
+      <BackendHealthGate />
       <ToastContainer position="top-right" />
       <Suspense fallback={<PageLoader />}>
         <Routes>

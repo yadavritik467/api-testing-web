@@ -33,7 +33,7 @@ services:
         condition: service_healthy
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16
     container_name: influencer_postgres_db_dev
     restart: always
     environment:
