@@ -15,6 +15,11 @@ export interface RequestAssertion {
   expected?: string | number | boolean
 }
 
+export interface RequestExtractor {
+  name: string
+  path: string
+}
+
 export interface AssertionResult {
   type: string
   path?: string
@@ -35,6 +40,7 @@ export interface RunResultPayload {
   passed: boolean
   error?: string | null
   assertionResults?: AssertionResult[]
+  extracted?: Record<string, string>
 }
 
 export interface CollectionRun {

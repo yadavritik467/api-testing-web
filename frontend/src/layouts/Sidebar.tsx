@@ -26,7 +26,7 @@ import {
 import { listOrganizations, type Organization } from '../api/organizations'
 import { useAuth } from '../context/Auth'
 import { useCollection } from '../context/Collection'
-import type { RequestAssertion } from '../types/runner'
+import type { RequestAssertion, RequestExtractor } from '../types/runner'
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export interface RequestItem {
@@ -49,6 +49,7 @@ export interface Request {
   params?: RequestItem[]
   formData?: RequestItem[]
   assertions?: RequestAssertion[]
+  extractors?: RequestExtractor[]
 }
 export interface Folder {
   folderId: number
